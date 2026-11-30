@@ -46,7 +46,7 @@
   <div id="ctl"><button class="alt" id="next" style="display:none">👁 Joueur suivant</button><button class="alt" id="quit">Quitter</button><button class="alt" id="stop">Arrêter la séance</button></div>
   <div class="pad" style="left:16px"><button data-k="left">◀</button><button data-k="right">▶</button></div>
   <div class="pad" style="right:16px"><button data-k="down">■</button><button data-k="up">▲</button></div>
-  <div id="ver">Course 3D · V2.01.04 · créé par Wanby</div>
+  <div id="ver">Course 3D · V2.01.05 · créé par Wanby</div>
 
   <div id="msg">
     <div class="box on" id="p-name"><h1>🏁 Course 3D</h1><input id="name" maxlength="12" placeholder="Ton prénom" autocomplete="off"><button id="b-name">Suivant</button></div>
@@ -73,9 +73,9 @@ const COLORS = [0xe63946, 0xf4a261, 0x2a9d8f, 0x4cc9f0, 0xb5179e, 0xffd166, 0x90
 const STY = [{ n: 'Sport', L: 40, H: 6, cl: 16, ch: 5, cx: -4, wr: 4.5, sp: 1 }, { n: 'Buggy', L: 34, H: 8, cl: 14, ch: 9, cx: -2, wr: 6.5, sp: 0 }, { n: 'Muscle', L: 38, H: 9, cl: 24, ch: 8, cx: -5, wr: 5, sp: 0 }];
 const MAPS = [
   { n: '🌳 Circuit classique', len: 'Moyenne', A: 700, B: 440, IN: .62, w: 0, k: 2, ground: 0x3d7a45, sky: 0x8ecae6, road: 0x4a4e55, amb: .75, theme: 'forest', deco: 260, fog: 3200 },
-  { n: '🏜️ Trèfle du désert', len: 'Longue', A: 780, B: 600, IN: .6, w: .15, k: 3, ground: 0xc9a35c, sky: 0xf4c28a, road: 0x5a4d44, amb: .85, theme: 'desert', deco: 300, fog: 3400 },
-  { n: '🌙 Anneau de nuit', len: 'Longue', A: 900, B: 500, IN: .72, w: .1, k: 5, ground: 0x1d3b2a, sky: 0x0b1026, road: 0x30343c, amb: .5, theme: 'night', deco: 280, fog: 3000 },
-  { n: '🏔️ Grand Prix des Alpes', len: 'Très longue · routes larges', col: true, A: 1700, B: 1100, IN: .8, w: .1, k: 3, ground: 0x4f8a4a, sky: 0x9fd3f0, road: 0x3f4349, amb: .8, theme: 'alpine', deco: 700, fog: 6000 }];
+  { n: '🏜️ Trèfle du désert', len: 'Longue', A: 760, B: 620, IN: .62, w: .25, k: 3, ground: 0xc9a35c, sky: 0xf4c28a, road: 0x5a4d44, amb: .85, theme: 'desert', deco: 300, fog: 3400 },
+  { n: '🌙 Anneau de nuit', len: 'Longue', A: 900, B: 520, IN: .7, w: .16, k: 5, ground: 0x1d3b2a, sky: 0x0b1026, road: 0x30343c, amb: .5, theme: 'night', deco: 280, fog: 3000 },
+  { n: '🏔️ Grand Prix des Alpes', len: 'Très longue · routes larges', col: true, A: 1700, B: 1100, IN: .8, w: .18, k: 4, ground: 0x4f8a4a, sky: 0x9fd3f0, road: 0x3f4349, amb: .8, theme: 'alpine', deco: 700, fog: 6000 }];
 const hx = n => '#' + n.toString(16).padStart(6, '0');
 const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host);
 const send = o => ws.readyState === 1 && ws.send(JSON.stringify(o));
@@ -92,7 +92,8 @@ $('wrap').prepend(renderer.domElement);
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(65, 1, 1, 12000);
 const amb = new THREE.AmbientLight(0xffffff, .75), sun = new THREE.DirectionalLight(0xffffff, .7);
 sun.position.set(300, 500, 200); scene.add(amb, sun);
-const resize = () => { renderer.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); };
+var offOn = false;
+const resize = () => { renderer.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); if (offOn) cam.setViewOffset(innerWidth, innerHeight, 0, innerHeight * .3, innerWidth, innerHeight); };
 addEventListener('resize', resize); resize();
 
 const sc = t => 1 + M.w * Math.cos(M.k * t);
@@ -100,7 +101,7 @@ const P = (t, r) => [CX + M.A * r * sc(t) * Math.cos(t), CY + M.B * r * sc(t) * 
 const rn = (x, y) => Math.hypot((x - CX) / M.A, (y - CY) / M.B) / sc(Math.atan2((y - CY) / M.B, (x - CX) / M.A));
 const lane = () => (1 + M.IN) / 2, gap = () => 45 / (M.A * .8);
 
-function ring(r0, r1, y, color, t0 = 0, t1 = Math.PI * 2, N = 300) {
+function ring(r0, r1, y, color, t0 = 0, t1 = Math.PI * 2, N = 600) {
   const pos = [], idx = [];
   for (let i = 0; i <= N; i++) {
     const t = t0 + (t1 - t0) * i / N, a = P(t, r0), b = P(t, r1);
@@ -249,7 +250,7 @@ function toMenu(err) {
 ws.onclose = () => toMenu('Connexion perdue. Recharge la page.');
 ws.onmessage = e => {
   const m = JSON.parse(e.data);
-  if (m.t === 'welcome') { me = m.me; if (prev3d) scene.remove(prev3d), prev3d = null; if (!me.spec) { myCar3d = makeCar(me); buildMap(0); place(); } }
+  if (m.t === 'welcome') { me = m.me; $('ver').textContent = 'Course 3D · V2.01.05 · créé par Wanby' + (m.v ? ' · serveur ' + m.v : ' · ⚠ serveur pas à jour (renvoie server.js)'); if (prev3d) scene.remove(prev3d), prev3d = null; if (!me.spec) { myCar3d = makeCar(me); buildMap(0); place(); } }
   else if (m.t === 'promoted') { me = m.me; specId = null; myCar3d = makeCar(me); place(); }
   else if (m.t === 'room') onRoom(m);
   else if (m.t === 's') { const o = others[m.id] ||= { x: m.x, y: m.y, a: m.a }; Object.assign(o, { tx: m.x, ty: m.y, ta: m.a, p: m.p }); }
@@ -369,9 +370,11 @@ function loop(now) {
     cam.position.x += (T.x - fx * 85 - cam.position.x) * k; cam.position.z += (T.y - fz * 85 - cam.position.z) * k; cam.position.y = 42;
     cam.lookAt(T.x + fx * 60, 8, T.y + fz * 60);
   } else {
-    const o = now / 4000, tx = me && room && !spec ? car.x : CX, tz = me && room && !spec ? car.y : CY;
-    cam.position.set(tx + Math.cos(o) * 95, 45, tz + Math.sin(o) * 95); cam.lookAt(tx, 8, tz);
+    const o = now / 4000, tx = me && room && !spec ? car.x : CX, tz = me && room && !spec ? car.y : CY, shop = $('msg').classList.contains('skin'), R = shop ? 75 : 95;
+    cam.position.set(tx + Math.cos(o) * R, shop ? 38 : 45, tz + Math.sin(o) * R); cam.lookAt(tx, 8, tz);
   }
+  const shopOn = !$('msg').classList.contains('hidden') && $('msg').classList.contains('skin');
+  if (shopOn !== offOn) { offOn = shopOn; shopOn ? cam.setViewOffset(innerWidth, innerHeight, 0, innerHeight * .3, innerWidth, innerHeight) : cam.clearViewOffset(); }
   renderer.render(scene, cam); if (me && room) hud(); else $('hud').style.display = 'none';
   requestAnimationFrame(loop);
 }
