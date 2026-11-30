@@ -82,10 +82,10 @@ wss.on('connection', ws => {
       if (!solo && r.state !== 'lobby') { if (!m.spec) return send(ws, { t: 'busy' }); spec = true; }
       if (!spec && r.players.size >= 8) return send(ws, { t: 'full' });
       const sk = m.skin || {};
-      const p = { id: nextId++, name: String(m.name || 'Pilote').slice(0, 12), skin: { c: Math.abs(sk.c | 0) % 8, s: Math.abs(sk.s | 0) % 3, g: sk.g ? 1 : 0 },
+      const p = { id: nextId++, name: String(m.name || 'Pilote').slice(0, 12), skin: { c: Math.abs(sk.c | 0) % 8, s: Math.abs(sk.s | 0) % 5, g: sk.g ? 1 : 0, k: (sk.k | 0) & 0xffffff, p: Math.abs(sk.p | 0) % 4, d: Math.abs(sk.d | 0) % 8 },
         slot: spec ? 0 : slotFor(r), ready: false, vote: -1, again: false, chg: null, done: false, stop: false, spec };
       (spec ? r.specs : r.players).set(ws, p); ws.room = r; ws.p = p;
-      send(ws, { t: 'welcome', me: p, v: 'V2.01.05' }); push(r); return;
+      send(ws, { t: 'welcome', me: p, v: 'V2.01.07' }); push(r); return;
     }
     const r = ws.room, p = ws.p; if (!r) return;
     if (m.t === 'leave') return leave(ws);
@@ -95,7 +95,7 @@ wss.on('connection', ws => {
     else if (m.t === 's' && r.state === 'race') bc(r, { t: 's', id: p.id, x: m.x, y: m.y, a: m.a, p: m.p }, ws);
     else if (m.t === 'done' && r.state === 'race' && !p.done) {
       p.done = true;
-      r.results.push({ id: p.id, name: p.name, skin: p.skin, time: +m.time || 0 });
+      r.results.push({ id: p.id, name: p.name, skin: p.skin, time: +m.time || 0, best: +m.best || 0 });
       if (r.solo && m.bot) r.results.push({ id: 'bot', name: 'Bot', skin: { c: 1, s: 1, g: 0 }, time: +m.bot });
       recheck(r);
     }
@@ -107,7 +107,7 @@ wss.on('connection', ws => {
 });
 
 server.listen(PORT, '0.0.0.0', () => {
-  console.log('\n🏁 Course 3D V2.01.05 (par Wanby) — serveur lancé ! Adresses :');
+  console.log('\n🏁 Course 3D V2.01.07 (par Wanby) — serveur lancé ! Adresses :');
   for (const l of Object.values(os.networkInterfaces()))
     for (const i of l) if (i.family === 'IPv4' && !i.internal) console.log(`   http://${i.address}:${PORT}`);
 });
