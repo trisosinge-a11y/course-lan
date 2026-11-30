@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Course LAN</title>
+<style>
+  :root { --bg:#12201b; --ink:#f3efe4; --accent:#ffb703; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--ink); font:16px system-ui,sans-serif; overflow:hidden; touch-action:none; }
+  #wrap { position:relative; height:100%; display:flex; align-items:center; justify-content:center; }
+  canvas { max-width:100%; max-height:100%; aspect-ratio:3/2; background:#2f5d3a; }
+  #hud { position:absolute; top:8px; left:8px; background:#000a; padding:8px 12px; border-radius:8px; font-size:14px; line-height:1.5; min-width:150px; }
+  #hud b { font-size:20px; }
+  #msg { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; background:#000b; text-align:center; padding:16px; }
+  #msg.hidden { display:none; }
+  #msg h1 { margin:0; font-size:clamp(28px,6vw,52px); }
+  input,button { font:inherit; padding:10px 16px; border-radius:8px; border:0; }
+  button { background:var(--accent); color:#222; font-weight:700; cursor:pointer; }
+  #big { position:absolute; font-size:min(30vw,200px); font-weight:800; color:var(--accent); text-shadow:0 4px 20px #000; pointer-events:none; }
+  .pad { position:absolute; bottom:16px; display:none; gap:12px; }
+  .pad button { width:72px; height:72px; font-size:28px; opacity:.75; user-select:none; touch-action:none; }
+  @media (pointer:coarse) { .pad { display:flex; } }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="c" width="1200" height="800"></canvas>
+  <div id="hud"></div>
+  <div id="big"></div>
+  <div class="pad" style="left:16px"><button data-k="left">◀</button><button data-k="right">▶</button></div>
+  <div class="pad" style="right:16px"><button data-k="down">■</button><button data-k="up">▲</button></div>
+  <div id="msg">
+    <h1>🏁 Course LAN</h1>
+    <div id="join"><input id="name" maxlength="12" placeholder="Ton prénom"> <button id="go">Rejoindre</button></div>
+    <div id="lobby" style="display:none">
+      <p id="who"></p>
+      <button id="start">Lancer la course</button>
+      <p style="opacity:.7;font-size:14px">Flèches ou ZQSD · tactile sur mobile · 3 tours</p>
+    </div>
+    <div id="res"></div>
+  </div>
+</div>
+
+<script>
+const C = document.getElementById('c'), g = C.getContext('2d');
+const $ = id => document.getElementById(id);
+const CX = 600, CY = 400, A = 470, B = 290, IN = 0.62, LAPS = 3;
+const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host);
+const send = o => ws.readyState === 1 && ws.send(JSON.stringify(o));
+
+let me = null, roster = [], others = {}, racing = false, t0 = 0, done = false;
+let car = { x: 0, y: 0, a: 0, v: 0, p: 0, last: 0 };
+const keys = {}, touch = {};
+
+// ---------- réseau ----------
+ws.onmessage = e => {
+  const m = JSON.parse(e.data);
+  if (m.t === 'welcome') { me = m.me; $('join').style.display = 'none'; $('lobby').style.display = 'block'; place(); }
+  else if (m.t === 'roster') {
+    roster = m.list;
+    $('who').textContent = 'Pilotes : ' + roster.map(p => p.name).join(', ');
+  }
+  else if (m.t === 's') { const o = others[m.id] ||= { x: m.x, y: m.y, a: m.a }; Object.assign(o, { tx: m.x, ty: m.y, ta: m.a, p: m.p }); }
+  else if (m.t === 'left') delete others[m.id];
+  else if (m.t === 'reset') { place(); racing = false; done = false; $('msg').classList.add('hidden'); $('res').innerHTML = ''; }
+  else if (m.t === 'count') $('big').textContent = m.n;
+  else if (m.t === 'go') { $('big').textContent = 'GO !'; setTimeout(() => $('big').textContent = '', 700); racing = true; t0 = performance.now(); }
+  else if (m.t === 'results') showResults(m.results);
+  else if (m.t === 'full') alert('La partie est pleine (8 joueurs max).');
+};
+$('go').onclick = () => send({ t: 'join', name: $('name').value.trim() });
+$('name').onkeydown = e => e.key === 'Enter' && $('go').click();
+$('start').onclick = () => send({ t: 'start' });
+
+function showResults(list) {
+  $('msg').classList.remove('hidden');
+  $('res').innerHTML = '<h2>Classement</h2>' + list.map((r, i) =>
+    `<div style="color:${r.color}">${i + 1}. ${r.name} — ${(r.time / 1000).toFixed(2)} s</div>`).join('');
+}
+
+// ---------- jeu ----------
+function place() {
+  const s = me.slot, th = -0.07 * (s >> 1) - 0.03, r = s % 2 ? 0.9 : 0.74;
+  car = { x: CX + A * r * Math.cos(th), y: CY + B * r * Math.sin(th), a: Math.atan2(B * Math.cos(th), -A * Math.sin(th)), v: 0, p: th, last: th };
+}
+const ang = (x, y) => Math.atan2((y - CY) / B, (x - CX) / A);
+const radius = (x, y) => Math.hypot((x - CX) / A, (y - CY) / B);
+
+function step(dt) {
+  const up = keys.ArrowUp || keys.w || keys.z || touch.up, dn = keys.ArrowDown || keys.s || touch.down;
+  const lf = keys.ArrowLeft || keys.a || keys.q || touch.left, rt = keys.ArrowRight || keys.d || touch.right;
+  const on = radius(car.x, car.y) > IN && radius(car.x, car.y) < 1, max = on ? 380 : 130;
+  if (racing && !done) { if (up) car.v += 320 * dt; if (dn) car.v -= 440 * dt; }
+  car.v *= 1 - (up ? 0.5 : 1.2) * dt;
+  if (car.v > max) car.v += (max - car.v) * Math.min(1, 4 * dt);
+  car.v = Math.max(car.v, -120);
+  const steer = (rt ? 1 : 0) - (lf ? 1 : 0);
+  car.a += steer * 2.8 * dt * Math.max(-1, Math.min(1, car.v / 150));
+  car.x += Math.cos(car.a) * car.v * dt; car.y += Math.sin(car.a) * car.v * dt;
+  car.x = Math.max(10, Math.min(1190, car.x)); car.y = Math.max(10, Math.min(790, car.y));
+  // progression (angle cumulé autour de la piste)
+  const a = ang(car.x, car.y); let d = a - car.last;
+  if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI;
+  car.p += d; car.last = a;
+  if (racing && !done && car.p >= LAPS * 2 * Math.PI) {
+    done = true; send({ t: 'done', time: performance.now() - t0 });
+  }
+}
+
+// ---------- dessin ----------
+function ell(r, fill, stroke, w) {
+  g.beginPath(); g.ellipse(CX, CY, A * r, B * r, 0, 0, 7);
+  if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.lineWidth = w; g.strokeStyle = stroke; g.stroke(); }
+}
+function drawCar(x, y, a, color, name) {
+  g.save(); g.translate(x, y); g.rotate(a);
+  g.fillStyle = '#0006'; g.fillRect(-16, -8, 38, 22);
+  g.fillStyle = color; g.fillRect(-18, -10, 38, 20);
+  g.fillStyle = '#111c'; g.fillRect(2, -7, 9, 14);
+  g.fillStyle = '#fff'; g.fillRect(17, -9, 3, 5); g.fillRect(17, 4, 3, 5);
+  g.restore();
+  g.fillStyle = '#fff'; g.font = '13px system-ui'; g.textAlign = 'center'; g.fillText(name, x, y - 20);
+}
+function draw() {
+  g.clearRect(0, 0, 1200, 800);
+  ell(1, '#555a60'); ell(1, null, '#e8e8e8', 4); ell(IN, '#2f5d3a', '#e63946', 6);
+  ell(1.015, null, '#fff3', 3);
+  g.fillStyle = '#fff'; // ligne de départ
+  for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#111' : '#fff'; g.fillRect(CX + A * IN + i * (A * (1 - IN) / 8), CY - 4, A * (1 - IN) / 8, 8); }
+  for (const p of roster) if (p.id !== me?.id && others[p.id]) drawCar(others[p.id].x, others[p.id].y, others[p.id].a, p.color, p.name);
+  if (me) drawCar(car.x, car.y, car.a, me.color, me.name);
+}
+
+function hud() {
+  if (!me) return;
+  const all = [{ n: me.name, p: car.p, c: me.color }, ...roster.filter(p => p.id !== me.id && others[p.id]).map(p => ({ n: p.name, p: others[p.id].p || 0, c: p.color }))];
+  all.sort((a, b) => b.p - a.p);
+  const lap = Math.min(LAPS, Math.max(0, Math.floor(car.p / (2 * Math.PI))) + 1);
+  const time = racing && !done ? ((performance.now() - t0) / 1000).toFixed(1) + ' s' : '';
+  $('hud').innerHTML = `Tour <b>${lap}/${LAPS}</b> ${time}<br>` + all.map((r, i) => `<span style="color:${r.c}">${i + 1}. ${r.n}</span>`).join('<br>');
+}
+
+// ---------- boucle ----------
+let prev = performance.now(), sendT = 0;
+function loop(now) {
+  const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
+  if (me) {
+    step(dt);
+    for (const id in others) { const o = others[id]; if (o.tx === undefined) continue; o.x += (o.tx - o.x) * 0.3; o.y += (o.ty - o.y) * 0.3; let d = o.ta - o.a; d = Math.atan2(Math.sin(d), Math.cos(d)); o.a += d * 0.3; }
+    if ((sendT += dt) > 0.04) { sendT = 0; send({ t: 's', x: car.x, y: car.y, a: car.a, p: car.p }); }
+  }
+  draw(); hud(); requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+onkeydown = e => { if (e.target.tagName !== 'INPUT') { keys[e.key.length > 1 ? e.key : e.key.toLowerCase()] = true; if (e.key.startsWith('Arrow')) e.preventDefault(); } };
+onkeyup = e => keys[e.key.length > 1 ? e.key : e.key.toLowerCase()] = false;
+document.querySelectorAll('.pad button').forEach(b => {
+  b.onpointerdown = e => { touch[b.dataset.k] = true; e.preventDefault(); };
+  b.onpointerup = b.onpointerleave = b.onpointercancel = () => touch[b.dataset.k] = false;
+});
+</script>
+</body>
+</html>
