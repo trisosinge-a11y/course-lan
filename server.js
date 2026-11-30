@@ -32,6 +32,7 @@ wss.on('connection', ws => {
     } else if (!me) return;
     else if (m.t === 's') all({ t: 's', id: me.id, x: m.x, y: m.y, a: m.a, p: m.p }, ws);
     else if (m.t === 'start') {
+      if (players.size < 2) return;
       results = [];
       all({ t: 'reset' }); send(ws, { t: 'reset' });
       [3, 2, 1].forEach((n, i) => setTimeout(() => { all({ t: 'count', n }); send(ws, { t: 'count', n }); }, i * 1000));
