@@ -2,7 +2,15 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#12201b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Course 3D">
+<link rel="icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-192.png">
 <title>Course 3D</title>
 <style>
   :root { --accent:#ffb703; }
@@ -35,7 +43,10 @@
   #big { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:min(30vw,200px); font-weight:800; color:var(--accent); text-shadow:0 4px 20px #000; pointer-events:none; }
   #ver { position:absolute; bottom:5px; left:0; right:0; text-align:center; font-size:12px; opacity:.75; pointer-events:none; z-index:9; text-shadow:0 1px 3px #000; }
   .pad { position:absolute; bottom:26px; display:none; gap:12px; }
-  .pad button { width:72px; height:72px; font-size:28px; opacity:.75; user-select:none; touch-action:none; }
+  .pad { bottom:calc(26px + env(safe-area-inset-bottom,0px)); }
+  .pad.l { left:calc(16px + env(safe-area-inset-left,0px)); } .pad.r { right:calc(16px + env(safe-area-inset-right,0px)); }
+  .pad button { width:72px; height:72px; font-size:28px; opacity:.75; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; touch-action:none; }
+  .pad button.on { opacity:1; transform:scale(.92); filter:brightness(1.25); }
   @media (pointer:coarse) { .pad { display:flex; } }
   #lines { position:absolute; inset:0; pointer-events:none; opacity:0; z-index:3; background:repeating-conic-gradient(from 0deg at 50% 50%, transparent 0deg 5deg, rgba(255,255,255,.22) 5deg 5.6deg); -webkit-mask-image:radial-gradient(circle at 50% 50%, transparent 38%, #000 85%); mask-image:radial-gradient(circle at 50% 50%, transparent 38%, #000 85%); }
   #spd { position:absolute; bottom:34px; left:50%; transform:translateX(-50%); text-align:center; display:none; z-index:3; text-shadow:0 2px 8px #000; pointer-events:none; }
@@ -56,9 +67,9 @@
 <div id="wrap">
   <div id="lines"></div><div id="spd"><b id="spv">0</b><small>KM/H</small><div id="nbar"><i id="nfill"></i></div></div><canvas id="mini" width="200" height="120"></canvas><div id="toast"></div><div id="hud"></div><div id="big"></div>
   <div id="ctl"><button class="alt" id="next" style="display:none">👁 Joueur suivant</button><button class="alt" id="mute">🔊</button><button class="alt" id="quit">Quitter</button><button class="alt" id="stop">Arrêter la séance</button></div>
-  <div class="pad" style="left:16px"><button data-k="left">◀</button><button data-k="right">▶</button></div>
-  <div class="pad" style="right:16px"><button data-k="down">■</button><button data-k="nitro">⚡</button><button data-k="up">▲</button></div>
-  <div id="ver">Course 3D · V2.01.12 · créé par Wanby</div>
+  <div class="pad l"><button data-k="left">◀</button><button data-k="right">▶</button></div>
+  <div class="pad r"><button data-k="down">■</button><button data-k="nitro">⚡</button><button data-k="up">▲</button></div>
+  <div id="ver">Course 3D · V2.01.13 · créé par Wanby</div>
 
   <div id="msg">
     <div class="box on" id="p-name"><h1>🏁 Course 3D</h1><input id="name" maxlength="12" placeholder="Ton prénom" autocomplete="off"><button id="b-name">Suivant</button></div>
@@ -68,7 +79,9 @@
     <div class="box" id="p-mode"><h2>Mode de jeu</h2>
       <div class="row"><button id="solo">🤖 Solo contre un bot</button><button id="multi">👥 Multijoueur (2 joueurs min.)</button></div>
       <button id="watch" style="display:none">👁 Regarder la partie en cours</button>
-      <button class="alt" id="b-back">👤 Profil &amp; voiture</button><p id="err"></p></div>
+      <button class="alt" id="b-back">👤 Profil &amp; voiture</button>
+      <button class="god" id="install" style="display:none">📲 Installer le jeu</button>
+      <small class="l" id="iosTip" style="display:none">📲 Sur iPhone : touche Partager <b>⎋</b> puis « Sur l’écran d’accueil » pour installer le jeu.</small><p id="err"></p></div>
     <div class="box" id="p-lobby"><h2 id="lt"></h2><p id="pl"></p><p>Vote pour une map <small class="l">· 🎲 météo aléatoire à chaque course · 💥 collisions partout</small></p><div class="row" id="maps"></div>
       <button id="ready">Prêt !</button><p id="lw" style="opacity:.8"></p></div>
     <div class="box" id="p-res"><h2 id="rt"></h2><div class="pod" id="pod"></div><div id="rest"></div>
@@ -80,8 +93,8 @@
 
 <script>
 const $ = id => ($.c ||= {})[id] ||= document.getElementById(id);
-const VER = 'V2.01.12', CX = 600, CY = 400, esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-let LAPS = 3, cutAt = 0, nitro = 1, nitOn = false, curLap = -1, lapStart = 0, bestLap = Infinity, boostUntil = 0, shieldUntil = 0, picks = [], AC = null, eng = null, gainE = null, muted = false;
+const VER = 'V2.01.13', CX = 600, CY = 400, esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let LAPS = 3, cutAt = 0, nitro = 1, nitLock = false, nitOn = false, curLap = -1, lapStart = 0, bestLap = Infinity, boostUntil = 0, shieldUntil = 0, picks = [], AC = null, eng = null, gainE = null, muted = false;
 const COLORS = [0xe63946, 0xf4a261, 0x2a9d8f, 0x4cc9f0, 0xb5179e, 0xffd166, 0x90be6d, 0xf8f9fa];
 const STY = [{ n: 'Sport', spd: 1.04, acc: 1.0, grp: 1.0, hdl: 1.0, wet: 1.0, st: [3, 3, 3, 3, 3], L: 40, H: 6, cl: 16, ch: 5, cx: -4, wr: 4.5, sp: 1 }, { n: 'Buggy', spd: .94, acc: 1.1, grp: 1.1, hdl: 1.1, wet: .8, st: [2, 4, 4, 4, 4], L: 34, H: 8, cl: 14, ch: 9, cx: -2, wr: 6.5, sp: 0 }, { n: 'Muscle', spd: 1.07, acc: 1.12, grp: .85, hdl: .85, wet: 1.15, st: [4, 4, 2, 2, 2], L: 38, H: 9, cl: 24, ch: 8, cx: -5, wr: 5, sp: 0 }, { n: 'Rallye', spd: .98, acc: 1.0, grp: 1.15, hdl: 1.05, wet: .55, st: [3, 3, 5, 4, 5], L: 36, H: 8, cl: 18, ch: 7, cx: -3, wr: 6, sp: 1 }, { n: 'Coupé', spd: 1.1, acc: .88, grp: .92, hdl: .88, wet: 1.25, st: [5, 2, 3, 2, 2], L: 42, H: 5, cl: 14, ch: 4, cx: -8, wr: 4.5, sp: 0 }];
 const GODV = { spd: 1.06, acc: 1.05, grp: 1.0, hdl: 1.0, wet: .9, st: [4, 4, 3, 3, 4] };
@@ -472,17 +485,18 @@ function onRoom(r) {
 // ---------- jeu ----------
 function place() {
   const s = me.slot, g = gap(), th = -g * .6 - (s >> 1) * g, r = M.IN + (1 - M.IN) * (s % 2 ? .75 : .25), [x, y] = P(th, r), [x2, y2] = P(th + .01, r);
-  car = { x, y, a: Math.atan2(y2 - y, x2 - x), v: 0, vx: 0, vy: 0, p: th, last: th }; nitro = 1; boostUntil = shieldUntil = 0;
+  car = { x, y, a: Math.atan2(y2 - y, x2 - x), v: 0, vx: 0, vy: 0, p: th, last: th }; nitro = 1; nitLock = false; boostUntil = shieldUntil = 0;
   cam.position.set(x - Math.cos(car.a) * 85, 42, y - Math.sin(car.a) * 85);
 }
 function step(dt) {
-  const up = keys.ArrowUp || keys.w || keys.z || touch.up, dn = keys.ArrowDown || keys.s || touch.down;
+  const up = keys.ArrowUp || keys.w || keys.z || touch.up || touch.nitro, dn = keys.ArrowDown || keys.s || touch.down;
   const lf = keys.ArrowLeft || keys.a || keys.q || touch.left, rt = keys.ArrowRight || keys.d || touch.right;
   const now = performance.now(), S = M.spd, r = rn(car.x, car.y), on = r > M.IN && r < 1;
   const V = (me.skin.g ? GODV : STY[me.skin.s]) || STY[0], wf = k => 1 - (1 - W[k]) * V.wet;   // la météo touche plus ou moins chaque véhicule
   const wSpd = wf('spd'), wGrip = wf('grip'), wSteer = wf('steer'), wBrk = wf('brake');
   const sup = now < boostUntil, shield = now < shieldUntil;
-  const nit = !!(keys[' '] || keys.Shift || touch.nitro) && up && racing && !done && nitro > 0; nitOn = nit || sup;
+  if (nitro <= 0) nitLock = true; else if (nitro >= .25) nitLock = false;   // barre vide : turbo bloqué jusqu'à 25 %
+  const nit = !!(keys[' '] || keys.Shift || touch.nitro) && up && racing && !done && !nitLock; nitOn = nit || sup;
   nitro = nit ? Math.max(0, nitro - dt / 2.5) : Math.min(1, nitro + dt / 16);
   const max = (on || shield ? 380 : 130) * S * V.spd * wSpd * (sup ? 1.3 : nit ? 1.2 : 1), acc = (nit || sup ? 1.4 : 1) * V.acc * (.6 + .4 * wGrip);
   if (racing && !done) { if (up || sup) car.v += 320 * S * acc * dt; if (dn) car.v -= 440 * S * wBrk * dt; }
@@ -530,7 +544,7 @@ function hud() {
   all.sort((a, b) => b.p - a.p);
   const list = (cutAt > performance.now() ? `⏳ Fin dans <b>${Math.ceil((cutAt - performance.now()) / 1000)}</b> s<br>` : '') + all.map((r, i) => `<span style="color:${r.c}">${i + 1}. ${esc(r.n)}${r.id === String(specId) ? ' 👁' : ''}</span>`).join('<br>');
   if (me.spec) { $('hud').innerHTML = `👁 Spectateur · ${MAPS[room.map].n}<br>` + list; return; }
-  $('spv').textContent = Math.round(Math.abs(car.v) * .45); $('nfill').style.width = nitro * 100 + '%';
+  $('spv').textContent = Math.round(Math.abs(car.v) * .45); $('nfill').style.width = nitro * 100 + '%'; $('nfill').style.filter = nitLock ? 'grayscale(1) brightness(.7)' : '';   // gris = en recharge
   const lap = Math.min(LAPS, Math.max(0, Math.floor(car.p / (2 * Math.PI))) + 1);
   $('hud').innerHTML = (done ? '🏁 Terminé ! Attente des autres…' : `Tour <b>${lap}/${LAPS}</b> ${racing ? ((performance.now() - t0) / 1000).toFixed(1) + ' s' : ''}`) + `<br>${performance.now() < boostUntil ? ' 🚀' : ''}${performance.now() < shieldUntil ? ' 🛡' : ''}${W.i} ${W.n}<br>` + (isFinite(bestLap) ? `⏱ ${(bestLap / 1000).toFixed(2)} s<br>` : '') + list;
 }
@@ -598,10 +612,23 @@ requestAnimationFrame(loop);
 const kn = e => e.key.length > 1 ? e.key : e.key.toLowerCase();
 addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; keys[kn(e)] = true; if (e.key.startsWith('Arrow') || e.key === ' ') e.preventDefault(); });
 addEventListener('keyup', e => { keys[kn(e)] = false; if (e.key === ' ' && e.target.tagName !== 'INPUT') e.preventDefault(); });
-document.querySelectorAll('.pad button').forEach(b => {
-  b.onpointerdown = e => { touch[b.dataset.k] = true; e.preventDefault(); };
-  b.onpointerup = b.onpointerleave = b.onpointercancel = () => touch[b.dataset.k] = false;
-});
+// commandes tactiles : chaque doigt est suivi, on peut glisser d'un bouton à l'autre (ex. ▲ → ⚡)
+const pads = [...document.querySelectorAll('.pad button')], ptr = new Map();
+function padSync() { const on = new Set(ptr.values()); pads.forEach(b => { const v = on.has(b); touch[b.dataset.k] = v; b.classList.toggle('on', v); }); }
+function padPoint(e) { const el = document.elementFromPoint(e.clientX, e.clientY), b = el && el.closest && el.closest('.pad button'); b ? ptr.set(e.pointerId, b) : ptr.delete(e.pointerId); padSync(); }
+pads.forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); padPoint(e); }));
+addEventListener('pointermove', e => { if (ptr.has(e.pointerId)) padPoint(e); });
+['pointerup', 'pointercancel'].forEach(t => addEventListener(t, e => { ptr.delete(e.pointerId); padSync(); }));
+addEventListener('blur', () => { ptr.clear(); padSync(); });
+addEventListener('contextmenu', e => e.preventDefault());
+
+// installation comme une appli
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+let installEv = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEv = e; $('install').style.display = ''; });
+$('install').onclick = async () => { if (!installEv) return; installEv.prompt(); await installEv.userChoice; installEv = null; $('install').style.display = 'none'; };
+addEventListener('appinstalled', () => { $('install').style.display = 'none'; $('iosTip').style.display = 'none'; });
+if (/iphone|ipad|ipod/i.test(navigator.userAgent) && !navigator.standalone) $('iosTip').style.display = '';
 </script>
 </body>
 </html>

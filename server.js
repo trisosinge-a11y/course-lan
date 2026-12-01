@@ -1,11 +1,19 @@
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os');
 const { WebSocketServer } = require('ws');
 const PORT = process.env.PORT || 3000;
-const VERSION = 'V2.01.12', CUT_MS = 45000, MIN_MS = 5000, WEATHERS = ['clear', 'rain', 'fog', 'snow'];   // CUT_MS : délai laissé aux autres après la 1re arrivée
+const VERSION = 'V2.01.13', CUT_MS = 45000, MIN_MS = 5000, WEATHERS = ['clear', 'rain', 'fog', 'snow'];   // CUT_MS : délai laissé aux autres après la 1re arrivée
 
+// fichiers servis (liste fermée) : la page + ceux qui permettent d'installer le jeu comme une appli
+const FILES = {
+  '/manifest.webmanifest': ['application/manifest+json', 'no-cache'],
+  '/sw.js': ['text/javascript; charset=utf-8', 'no-cache'],
+  '/icon-192.png': ['image/png', 'public, max-age=86400'],
+  '/icon-512.png': ['image/png', 'public, max-age=86400'],
+};
 const server = http.createServer((req, res) => {
-  fs.readFile(path.join(__dirname, 'index.html'), (e, d) => {
-    res.writeHead(e ? 500 : 200, { 'Content-Type': 'text/html; charset=utf-8' });
+  const url = (req.url || '/').split('?')[0], f = FILES[url];
+  fs.readFile(path.join(__dirname, f ? url.slice(1) : 'index.html'), (e, d) => {
+    res.writeHead(e ? (f ? 404 : 500) : 200, { 'Content-Type': f ? f[0] : 'text/html; charset=utf-8', 'Cache-Control': f ? f[1] : 'no-cache' });
     res.end(e ? 'Erreur' : d);
   });
 });
