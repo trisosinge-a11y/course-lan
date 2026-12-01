@@ -1,7 +1,7 @@
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os');
 const { WebSocketServer } = require('ws');
 const PORT = process.env.PORT || 3000;
-const VERSION = 'V2.01.11', CUT_MS = 45000, MIN_MS = 5000;   // CUT_MS : délai laissé aux autres après la 1re arrivée
+const VERSION = 'V2.01.12', CUT_MS = 45000, MIN_MS = 5000, WEATHERS = ['clear', 'rain', 'fog', 'snow'];   // CUT_MS : délai laissé aux autres après la 1re arrivée
 
 const server = http.createServer((req, res) => {
   fs.readFile(path.join(__dirname, 'index.html'), (e, d) => {
@@ -13,11 +13,11 @@ const wss = new WebSocketServer({ server, maxPayload: 2048 });
 const send = (ws, o) => ws.readyState === 1 && ws.send(JSON.stringify(o));
 
 // Salle : state = lobby | race | results | ask ; specs = spectateurs
-const mk = solo => ({ solo, state: 'lobby', map: 0, players: new Map(), specs: new Map(), results: [], cd: [], cut: null, t0: 0 });
+const mk = solo => ({ solo, state: 'lobby', map: 0, players: new Map(), specs: new Map(), results: [], cd: [], cut: null, t0: 0, wx: 'clear' });
 let multi = mk(false), nextId = 1;
 const list = r => [...r.players.values()];
 const bc = (r, o, except) => [r.players, r.specs].forEach(m => m.forEach((p, ws) => ws !== except && send(ws, o)));
-const push = r => bc(r, { t: 'room', state: r.state, solo: r.solo, map: r.map, results: r.results, specs: r.specs.size, players: list(r) });
+const push = r => bc(r, { t: 'room', state: r.state, solo: r.solo, map: r.map, wx: r.wx, results: r.results, specs: r.specs.size, players: list(r) });
 // classement : arrivés par temps, puis non-arrivés par avancement
 const cmp = (a, b) => (!!a.dnf - !!b.dnf) || (a.dnf ? (b.prog || 0) - (a.prog || 0) : a.time - b.time);
 function closeRace(r) {
@@ -41,9 +41,11 @@ function startRace(r, keep) {
     const m = Math.max(...c), best = c.map((v, i) => v === m ? i : -1).filter(i => i >= 0);
     r.map = best[Math.floor(Math.random() * best.length)];
   }
+  const opts = r.map === 1 ? WEATHERS.filter(w => w !== 'snow') : WEATHERS;   // pas de neige dans le désert
+  r.wx = opts[Math.floor(Math.random() * opts.length)];                         // météo aléatoire à chaque course
   r.state = 'race'; r.results = []; clearTimeout(r.cut); r.cut = null; r.t0 = Date.now() + 3000;
   list(r).forEach(p => Object.assign(p, { ready: false, again: false, chg: null, done: false, stop: false, prog: 0 }));
-  push(r); bc(r, { t: 'reset', map: r.map });
+  push(r); bc(r, { t: 'reset', map: r.map, wx: r.wx });
   r.cd.forEach(clearTimeout);
   r.cd = [3, 2, 1].map((n, i) => setTimeout(() => bc(r, { t: 'count', n }), i * 1000));
   r.cd.push(setTimeout(() => { r.t0 = Date.now(); bc(r, { t: 'go' }); }, 3000));
@@ -75,7 +77,7 @@ function leave(ws) {
   r.players.delete(ws); r.specs.delete(ws); ws.room = ws.p = null;
   if (r.players.size) { push(r); recheck(r); }
   else {
-    r.cd.forEach(clearTimeout); clearTimeout(r.cut); Object.assign(r, { state: 'lobby', map: 0, results: [], cut: null });
+    r.cd.forEach(clearTimeout); clearTimeout(r.cut); Object.assign(r, { state: 'lobby', map: 0, results: [], cut: null, wx: 'clear' });
     if (r.specs.size) { promote(r); push(r); }
   }
 }
