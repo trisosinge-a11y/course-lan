@@ -58,7 +58,7 @@
   <div id="ctl"><button class="alt" id="next" style="display:none">👁 Joueur suivant</button><button class="alt" id="mute">🔊</button><button class="alt" id="quit">Quitter</button><button class="alt" id="stop">Arrêter la séance</button></div>
   <div class="pad" style="left:16px"><button data-k="left">◀</button><button data-k="right">▶</button></div>
   <div class="pad" style="right:16px"><button data-k="down">■</button><button data-k="nitro">⚡</button><button data-k="up">▲</button></div>
-  <div id="ver">Course 3D · V2.01.09 · créé par Wanby</div>
+  <div id="ver">Course 3D · V2.01.10 · créé par Wanby</div>
 
   <div id="msg">
     <div class="box on" id="p-name"><h1>🏁 Course 3D</h1><input id="name" maxlength="12" placeholder="Ton prénom" autocomplete="off"><button id="b-name">Suivant</button></div>
@@ -203,6 +203,7 @@ function buildMap(i) {
   const T = M.theme, trees = [], trunks = [], rocks = [], cacti = [], lamps = [], bulbs = [];
   for (let k = 0; k < M.deco; k++) {
     const t = rnd() * 6.283, out = rnd() < .75, r = out ? 1.1 + rnd() * .9 : .08 + rnd() * Math.max(.05, M.IN - .25), [x, z] = P(t, r), h = 28 + rnd() * 40, w = 9 + rnd() * 8;
+    if (out && (t < .3 || t > 5.98) && r < 1.5) continue;
     if (T === 'desert') { if (rnd() < .5) cacti.push([x, h / 2, z, 3.5, h * .7, 3.5]); else { const s = 6 + rnd() * 14; rocks.push([x, s * .4, z, s, s * .7, s]); } }
     else { trees.push([x, 8 + h / 2, z, w, h, w]); trunks.push([x, 4, z, 2.5, 8, 2.5]); if (T === 'alpine' && rnd() < .25) { const s = 8 + rnd() * 16; rocks.push([x + 20, s * .4, z, s, s * .7, s]); } }
   }
@@ -216,11 +217,10 @@ function buildMap(i) {
   inst(new THREE.ConeGeometry(1, 1, 7), mat(T === 'desert' ? 0xb5703c : 0x5b6b7a), mts);
   if (T === 'alpine') inst(new THREE.ConeGeometry(1, 1, 7), mat(0xffffff), caps);
   // arche de départ + tribunes
-  const [x1, z1] = P(0, M.IN), [x2] = P(0, 1), mid = (x1 + x2) / 2, len = Math.abs(x2 - x1), H = Math.max(50, len * .25);
+  const [x1, z1] = P(0, M.IN - .05), [x2] = P(0, 1.05), mid = (x1 + x2) / 2, len = Math.abs(x2 - x1), H = Math.max(50, len * .25);
   wbox(5, H, 5, 0xdddddd, x1 - 4, H / 2, z1); wbox(5, H, 5, 0xdddddd, x2 + 4, H / 2, z1); wbox(len + 14, 7, 7, 0xe63946, mid, H, z1);
   const lab = new THREE.Mesh(new THREE.PlaneGeometry(64, 8), new THREE.MeshBasicMaterial({ map: labelTex('DÉPART · ARRIVÉE', 512, 64, 'bold 40px system-ui') }));
   lab.position.set(mid, H, z1 - 3.6); lab.rotation.y = Math.PI; world.add(lab);
-  for (let k = 0; k < 4; k++) wbox(16, 9 + k * 8, 170, k % 2 ? 0xc0c4cc : 0xe63946, x2 + 40 + k * 16, (9 + k * 8) / 2, z1 + 90);
   const nd = Math.round(M.A / 8);                                   // ligne centrale en pointillés
   for (let k = 0; k < nd; k++) { const a = k / nd * 6.2832; ring(lane() - .004, lane() + .004, .45, 0xffffff, a, a + 6.2832 / nd * .45, 1); }
   const bar0 = [], bar1 = [], NB = Math.round(M.A / 6);              // barrières rouges et blanches
@@ -229,12 +229,17 @@ function buildMap(i) {
     (k % 2 ? bar1 : bar0).push([(bx + bx2) / 2, 3, (bz + bz2) / 2, Math.hypot(bx2 - bx, bz2 - bz) * 1.03, 6, 3, -Math.atan2(bz2 - bz, bx2 - bx)]);
   }
   inst(new THREE.BoxGeometry(1, 1, 1), mat(0xe63946), bar0); inst(new THREE.BoxGeometry(1, 1, 1), mat(0xf2f2f2), bar1);
-  const crowd = [[], [], [], [], [], []], ccol = [0xe63946, 0xffd166, 0x4cc9f0, 0xf8f9fa, 0x90be6d, 0xb5179e];   // tribunes + public
-  for (const sd of [1, -1]) for (let k = 0; k < 4; k++) {
-    const bx = (sd > 0 ? x2 + 40 : x1 - 40) + sd * k * 16;
-    if (sd < 0) wbox(16, 9 + k * 8, 170, k % 2 ? 0xc0c4cc : 0x2a9d8f, bx, (9 + k * 8) / 2, z1 + 90);
-    for (let j = 0; j < 32; j++) crowd[Math.floor(rnd() * 6)].push([bx + (rnd() - .5) * 6, 9 + k * 8 + 3, z1 + 8 + j * 5.2, 3, 5.5, 3]);
+  const stand = [[], []], crowd = [[], [], [], [], [], []], ccol = [0xe63946, 0xffd166, 0x4cc9f0, 0xf8f9fa, 0x90be6d, 0xb5179e];   // tribunes qui suivent la piste
+  const NS = 9, dts = 22 / M.B;
+  for (let k = 0; k < 4; k++) {
+    const hh = 9 + k * 8, dist = 36 + k * 16;
+    for (let j = 0; j < NS; j++) {
+      const t = -.03 + j * dts, [[ax, az], [bx, bz]] = [t, t + dts].map(tt => { const [qx, qz] = P(tt, 1); return P(tt, 1.04 + dist / Math.hypot(qx - CX, qz - CY)); });
+      stand[k % 2].push([(ax + bx) / 2, hh / 2, (az + bz) / 2, Math.hypot(bx - ax, bz - az) * 1.04, hh, 14, -Math.atan2(bz - az, bx - ax)]);
+      for (let c = 0; c < 4; c++) { const f = (c + .5) / 4; crowd[Math.floor(rnd() * 6)].push([ax + (bx - ax) * f + (rnd() - .5) * 3, hh + 3, az + (bz - az) * f + (rnd() - .5) * 5, 3, 5.5, 3]); }
+    }
   }
+  inst(new THREE.BoxGeometry(1, 1, 1), mat(0xe63946), stand[0]); inst(new THREE.BoxGeometry(1, 1, 1), mat(0xc0c4cc), stand[1]);
   crowd.forEach((arr, i) => arr.length && inst(new THREE.BoxGeometry(1, 1, 1), mat(ccol[i], 0x222222), arr));
   if (!M.wx) {                                                        // nuages
     const cl = [];
@@ -380,7 +385,7 @@ function toMenu(err) {
 ws.onclose = () => toMenu('Connexion perdue. Recharge la page.');
 ws.onmessage = e => {
   const m = JSON.parse(e.data);
-  if (m.t === 'welcome') { me = m.me; $('ver').textContent = 'Course 3D · V2.01.09 · créé par Wanby' + (m.v ? ' · serveur ' + m.v : ' · ⚠ serveur pas à jour (renvoie server.js)'); if (prev3d) scene.remove(prev3d), prev3d = null; if (!me.spec) { myCar3d = addShield(makeCar(me)); buildMap(0); place(); } }
+  if (m.t === 'welcome') { me = m.me; $('ver').textContent = 'Course 3D · V2.01.10 · créé par Wanby' + (m.v ? ' · serveur ' + m.v : ' · ⚠ serveur pas à jour (renvoie server.js)'); if (prev3d) scene.remove(prev3d), prev3d = null; if (!me.spec) { myCar3d = addShield(makeCar(me)); buildMap(0); place(); } }
   else if (m.t === 'promoted') { me = m.me; specId = null; myCar3d = addShield(makeCar(me)); place(); }
   else if (m.t === 'room') onRoom(m);
   else if (m.t === 's') { const o = others[m.id] ||= { x: m.x, y: m.y, a: m.a }; Object.assign(o, { tx: m.x, ty: m.y, ta: m.a, p: m.p }); }
@@ -452,7 +457,7 @@ function step(dt) {
   const gk = M.grip ? Math.min(1, M.grip * dt) : 1;
   car.vx += (Math.cos(car.a) * car.v - car.vx) * gk; car.vy += (Math.sin(car.a) * car.v - car.vy) * gk;
   car.x += car.vx * dt; car.y += car.vy * dt;
-  const rr = rn(car.x, car.y), hiW = 1.045, loW = M.IN - .045;     // barrières solides
+  const rr = rn(car.x, car.y), mg = 16 * Math.max(rr, .02) / Math.max(1, Math.hypot(car.x - CX, car.y - CY)), hiW = 1.04 - mg, loW = M.IN - .04 + mg;     // barrières solides
   if (rr > .02 && (rr > hiW || rr < loW)) {
     const f = (rr > hiW ? hiW : loW) / rr; car.x = CX + (car.x - CX) * f; car.y = CY + (car.y - CY) * f;
     car.v *= .965; car.vx *= .93; car.vy *= .93; if (Math.abs(car.v) > 60 && Math.random() < .7) sparks(car.x, car.y, 3);
