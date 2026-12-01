@@ -9,7 +9,7 @@
   * { box-sizing:border-box; }
   html,body { margin:0; height:100%; background:#12201b; color:#f3efe4; font:16px system-ui,sans-serif; overflow:hidden; touch-action:none; }
   #wrap { position:relative; height:100%; }
-  #wrap canvas { position:absolute; inset:0; width:100%; height:100%; }
+  #wrap canvas:not(#mini) { position:absolute; inset:0; width:100%; height:100%; }
   #msg { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; padding:12px 12px 28px; background:#0008; overflow:auto; }
   #msg.skin { align-items:flex-end; background:none; }
   #msg.hidden { display:none; }
@@ -52,7 +52,7 @@
   <div id="ctl"><button class="alt" id="next" style="display:none">👁 Joueur suivant</button><button class="alt" id="mute">🔊</button><button class="alt" id="quit">Quitter</button><button class="alt" id="stop">Arrêter la séance</button></div>
   <div class="pad" style="left:16px"><button data-k="left">◀</button><button data-k="right">▶</button></div>
   <div class="pad" style="right:16px"><button data-k="down">■</button><button data-k="nitro">⚡</button><button data-k="up">▲</button></div>
-  <div id="ver">Course 3D · V2.01.07 · créé par Wanby</div>
+  <div id="ver">Course 3D · V2.01.08 · créé par Wanby</div>
 
   <div id="msg">
     <div class="box on" id="p-name"><h1>🏁 Course 3D</h1><input id="name" maxlength="12" placeholder="Ton prénom" autocomplete="off"><button id="b-name">Suivant</button></div>
@@ -316,7 +316,7 @@ function toMenu(err) {
 ws.onclose = () => toMenu('Connexion perdue. Recharge la page.');
 ws.onmessage = e => {
   const m = JSON.parse(e.data);
-  if (m.t === 'welcome') { me = m.me; $('ver').textContent = 'Course 3D · V2.01.07 · créé par Wanby' + (m.v ? ' · serveur ' + m.v : ' · ⚠ serveur pas à jour (renvoie server.js)'); if (prev3d) scene.remove(prev3d), prev3d = null; if (!me.spec) { myCar3d = addShield(makeCar(me)); buildMap(0); place(); } }
+  if (m.t === 'welcome') { me = m.me; $('ver').textContent = 'Course 3D · V2.01.08 · créé par Wanby' + (m.v ? ' · serveur ' + m.v : ' · ⚠ serveur pas à jour (renvoie server.js)'); if (prev3d) scene.remove(prev3d), prev3d = null; if (!me.spec) { myCar3d = addShield(makeCar(me)); buildMap(0); place(); } }
   else if (m.t === 'promoted') { me = m.me; specId = null; myCar3d = addShield(makeCar(me)); place(); }
   else if (m.t === 'room') onRoom(m);
   else if (m.t === 's') { const o = others[m.id] ||= { x: m.x, y: m.y, a: m.a }; Object.assign(o, { tx: m.x, ty: m.y, ta: m.a, p: m.p }); }
