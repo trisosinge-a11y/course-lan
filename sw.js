@@ -1,6 +1,6 @@
 // Service worker de Course 3D : permet l'installation, accélère le démarrage et garde la page en cache.
 // (Le jeu a besoin d'Internet pour jouer : solo et multijoueur passent par le serveur.)
-const CACHE = 'course3d-v2.01.13', SHELL = ['/', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
+const CACHE = 'course3d-v2.01.14', SHELL = ['/', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
 
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(
@@ -9,6 +9,7 @@ self.addEventListener('activate', e => e.waitUntil(
 self.addEventListener('fetch', e => {
   const r = e.request; if (r.method !== 'GET') return;
   const u = new URL(r.url);
+  if (u.pathname === '/ping') return;                      // jamais de cache pour le test de réveil
   if (u.origin === location.origin) {
     // page et icônes : le réseau d'abord (toujours la dernière version) ; si le serveur met > 4 s à répondre
     // (réveil de Render gratuit) ou est injoignable, on affiche la copie en cache
