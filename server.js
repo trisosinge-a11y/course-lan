@@ -1,7 +1,8 @@
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os');
 const { WebSocketServer } = require('ws');
 const PORT = process.env.PORT || 3000;
-const VERSION = 'V2.01.14', CUT_MS = 45000, MIN_MS = 5000, WEATHERS = ['clear', 'rain', 'fog', 'snow'];   // CUT_MS : délai laissé aux autres après la 1re arrivée
+const VERSION = 'V2.01.15', CUT_MS = 45000, MIN_MS = 5000, WEATHERS = ['clear', 'rain', 'fog', 'snow'];
+const MAPS_N = 6, NO_SNOW = [1, 5];   // 6 maps ; pas de neige dans le désert (1) ni sur le volcan (5)   // CUT_MS : délai laissé aux autres après la 1re arrivée
 
 // fichiers servis (liste fermée) : la page + ceux qui permettent d'installer le jeu comme une appli
 const FILES = {
@@ -46,11 +47,11 @@ function promote(r) { // les spectateurs deviennent joueurs quand la salle repas
 }
 function startRace(r, keep) {
   if (!keep) {
-    const c = [0, 0, 0, 0]; list(r).forEach(p => p.vote >= 0 && c[p.vote]++);
+    const c = new Array(MAPS_N).fill(0); list(r).forEach(p => p.vote >= 0 && p.vote < MAPS_N && c[p.vote]++);
     const m = Math.max(...c), best = c.map((v, i) => v === m ? i : -1).filter(i => i >= 0);
     r.map = best[Math.floor(Math.random() * best.length)];
   }
-  const opts = r.map === 1 ? WEATHERS.filter(w => w !== 'snow') : WEATHERS;   // pas de neige dans le désert
+  const opts = NO_SNOW.includes(r.map) ? WEATHERS.filter(w => w !== 'snow') : WEATHERS;
   r.wx = opts[Math.floor(Math.random() * opts.length)];                         // météo aléatoire à chaque course
   r.state = 'race'; r.results = []; clearTimeout(r.cut); r.cut = null; r.t0 = Date.now() + 3000;
   list(r).forEach(p => Object.assign(p, { ready: false, again: false, chg: null, done: false, stop: false, prog: 0 }));
@@ -113,7 +114,7 @@ wss.on('connection', ws => {
     const r = ws.room, p = ws.p; if (!r) return;
     if (m.t === 'leave') return leave(ws);
     if (p.spec) return;
-    if (m.t === 'vote' && r.state === 'lobby') { p.vote = [0, 1, 2, 3].includes(m.map) ? m.map : -1; push(r); }
+    if (m.t === 'vote' && r.state === 'lobby') { p.vote = Number.isInteger(m.map) && m.map >= 0 && m.map < MAPS_N ? m.map : -1; push(r); }
     else if (m.t === 'ready' && r.state === 'lobby') { p.ready = !p.ready; push(r); recheck(r); }
     else if (m.t === 's' && r.state === 'race') {
       const x = +m.x, y = +m.y, a = +m.a, q = +m.p;

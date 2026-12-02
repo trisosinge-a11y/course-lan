@@ -1,6 +1,6 @@
 // Service worker de Course 3D : permet l'installation, accélère le démarrage et garde la page en cache.
 // (Le jeu a besoin d'Internet pour jouer : solo et multijoueur passent par le serveur.)
-const CACHE = 'course3d-v2.01.14', SHELL = ['/', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
+const CACHE = 'course3d-v2.01.15', SHELL = ['/', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
 
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(
