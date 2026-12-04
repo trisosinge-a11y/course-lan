@@ -166,6 +166,8 @@
   .pod div { border-radius:8px 8px 0 0; } .pod .n { text-shadow:0 0 12px #ffffff88; }
   #rest div { background:#0b1230aa; border-left:3px solid var(--a); border-radius:0 8px 8px 0; }
   #newsList h3 { color:var(--a); } .dotnew { background:var(--b); }
+  button.isr { background:linear-gradient(180deg,#ffffff,#cfe0ff); color:#0038b8; border:2px solid #0038b8; box-shadow:0 0 16px #2a6bff55; }
+  button.bub { background:linear-gradient(180deg,#f3c767,#c98a2c); color:#3a1f08; border:2px solid #7a4a14; box-shadow:0 0 16px #f3c76755; }
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 </head>
@@ -184,13 +186,13 @@
     <small class="l">Peinture</small><div class="row" id="tp-pt"></div>
     <div id="tp-stat"></div>
     <div class="row"><button class="alt" id="tp-reset">Replacer (R)</button><button class="alt" id="tp-inf">Turbo infini : OFF</button></div></div>
-  <div id="ver">Course 3D · V2.01.17 · créé par Wanby</div>
+  <div id="ver">Course 3D · V2.01.19 · créé par Wanby</div>
 
   <div id="msg">
     <div class="box on" id="p-name"><h1 class="logo">COURSE<span>3D</span></h1><div class="checker"></div><input id="name" maxlength="12" placeholder="Ton prénom" autocomplete="off"><button id="b-name">Suivant</button></div>
     <div class="box" id="p-skin"><h2>Ton profil &amp; ta voiture</h2><input id="name2" maxlength="12" placeholder="Ton prénom" autocomplete="off">
       <div class="row" id="sw"></div><div class="row"><small class="l">Couleur perso</small><input type="color" id="kc" value="#e63946"></div><div class="row" id="st"></div><div id="vstat"></div><small class="l">Peinture</small><div class="row" id="pt"></div><small class="l">Couleur des bandes</small><div class="row" id="sw2"></div>
-      <button class="god" id="god" style="display:none"></button><button id="b-skin">Valider</button></div>
+      <button class="god" id="god" style="display:none"></button><button class="isr" id="isr" style="display:none"></button><button class="bub" id="bub" style="display:none"></button><button id="b-skin">Valider</button></div>
     <div class="box" id="p-mode"><h2>Mode de jeu</h2>
       <div class="row"><button class="big" id="solo">Solo contre un bot</button><button class="big" id="multi">Multijoueur (2 joueurs min.)</button></div>
       <button id="watch" style="display:none">Regarder la partie en cours</button>
@@ -227,10 +229,12 @@ function tapDel(box, fn) {
   box.addEventListener('pointercancel', () => key = null);
   box.addEventListener('click', e => { if (e.detail === 0) { const b = find(e); b && fn({ target: b }); } });
 }
-const VER = 'V2.01.17', CX = 600, CY = 400, esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const VER = 'V2.01.19', CX = 600, CY = 400, esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let LAPS = 3, cutAt = 0, nitro = 1, nitLock = false, nitOn = false, curLap = -1, lapStart = 0, bestLap = Infinity, boostUntil = 0, shieldUntil = 0, picks = [], AC = null, eng = null, gainE = null, muted = false;
 const COLORS = [0xe63946, 0xf4a261, 0x2a9d8f, 0x4cc9f0, 0xb5179e, 0xffd166, 0x90be6d, 0xf8f9fa];
 const STY = [{ n: 'Sport', spd: 1.04, acc: 1.0, grp: 1.0, hdl: 1.0, wet: 1.0, st: [3, 3, 3, 3, 3], L: 40, H: 6, cl: 16, ch: 5, cx: -4, wr: 4.5, sp: 1 }, { n: 'Buggy', spd: .94, acc: 1.1, grp: 1.1, hdl: 1.1, wet: .8, st: [2, 4, 4, 4, 4], L: 34, H: 8, cl: 14, ch: 9, cx: -2, wr: 6.5, sp: 0 }, { n: 'Muscle', spd: 1.07, acc: 1.12, grp: .85, hdl: .85, wet: 1.15, st: [4, 4, 2, 2, 2], L: 38, H: 9, cl: 24, ch: 8, cx: -5, wr: 5, sp: 0 }, { n: 'Rallye', spd: .98, acc: 1.0, grp: 1.15, hdl: 1.05, wet: .55, st: [3, 3, 5, 4, 5], L: 36, H: 8, cl: 18, ch: 7, cx: -3, wr: 6, sp: 1 }, { n: 'Coupé', spd: 1.1, acc: .88, grp: .92, hdl: .88, wet: 1.25, st: [5, 2, 3, 2, 2], L: 42, H: 5, cl: 14, ch: 4, cx: -8, wr: 4.5, sp: 0 }];
+const BOUBV = { spd: Math.max(...STY.map(v => v.spd)), acc: Math.max(...STY.map(v => v.acc)), grp: Math.max(...STY.map(v => v.grp)), hdl: Math.max(...STY.map(v => v.hdl)), wet: Math.min(...STY.map(v => v.wet)), st: [5, 5, 5, 5, 5] };   // Boublik : toutes les stats au maximum
+const vOf = sk => sk.b ? BOUBV : sk.g ? GODV : (STY[sk.s] || STY[0]);
 const GODV = { spd: 1.06, acc: 1.05, grp: 1.0, hdl: 1.0, wet: .9, st: [4, 4, 3, 3, 4] };
 // météo (tirée par le serveur, identique pour tous) : grip / vitesse / direction / freinage. Chaque véhicule la subit plus ou moins (stat « wet »)
 const WX = {
@@ -253,14 +257,14 @@ const MAPS = [
   { n: 'Canyon écarlate', len: 'Longue · falaises rouges', A: 920, B: 600, IN: .66, h: [[2, .16, 1], [3, .12, 0], [5, .06, 2]], ground: 0xd9774a, sky: 0xffb27a, road: 0x3a2f2c, amb: .9, theme: 'canyon', spd: BASE_SPD, deco: 240, fog: 3400 },
   { n: 'Néon Downtown', len: 'Longue · gratte-ciel néon', A: 880, B: 540, IN: .68, h: [[2, .17, 1.1], [4, .09, .6], [6, .05, 2]], ground: 0x14102a, sky: 0x070416, road: 0x23232f, amb: .6, theme: 'neon', spd: BASE_SPD, deco: 120, fog: 3000 }];
 const hx = n => '#' + n.toString(16).padStart(6, '0');
-const scol = s => s.g ? 0xb3121b : (s.k || COLORS[s.c]);
+const scol = s => s.g ? 0xb3121b : s.f ? 0x3d7bff : s.b ? 0xe0a844 : (s.k || COLORS[s.c]);
 let ws = null;
 const WS_URL = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host;
 const send = o => ws && ws.readyState === 1 && ws.send(JSON.stringify(o));
 
 let testMode = false, tcfg = { track: 0, wx: 'clear', inf: false }, PATH = null, groundMesh = null, testTop = 0; const tz = { t0: 0, t: {} };
 let me = null, room = null, others = {}, racing = false, done = false, t0 = 0, myCar3d = null, prev3d = null, lastState = '', specId = null;
-let M = MAPS[0], curMap = 0, world = null, name = 'Pilote', skin = { c: 0, s: 0, g: 0, k: 0, p: 0, d: 7 };
+let M = MAPS[0], curMap = 0, world = null, name = 'Pilote', skin = { c: 0, s: 0, g: 0, f: 0, b: 0, k: 0, p: 0, d: 7 };
 let car = { x: CX, y: CY, a: 0, v: 0, vx: 0, vy: 0, p: 0, last: 0 };
 const keys = {}, touch = {};
 
@@ -646,28 +650,65 @@ const cDark = new THREE.MeshPhongMaterial({ color: 0x0c0f18, shininess: 120, spe
 const cRim = new THREE.MeshPhongMaterial({ color: 0xdddddd, shininess: 120 }), cRimG = new THREE.MeshPhongMaterial({ color: 0xffd24a, shininess: 120, emissive: 0x332200 });
 const NEO = { A: new THREE.MeshBasicMaterial({ color: 0x00e5ff, side: THREE.DoubleSide }), B: new THREE.MeshBasicMaterial({ color: 0xff2d95, side: THREE.DoubleSide }) };
 const NEON_FLAG = new THREE.PlaneGeometry(30, 14).translate(15, 0, 0), NEON_POLE = new THREE.CylinderGeometry(1, 1, 1, 6), NEON_COL = [0xff2d95, 0xffd400, 0x00e5ff, 0xffffff], NO = new THREE.Object3D();
-[CBG, CWG, CRG, cDark, cTire, cLight, cTail, cRim, cRimG, NEO.A, NEO.B, NEON_FLAG, NEON_POLE].forEach(o => o.userData.keep = true);
-function carModel(sk) {   // voiture de Turbo City Rush, avec ta couleur, ta peinture et ton modèle ; avant de la voiture = +x
-  const god = !!sk.g, cm = CARM[sk.s] || CARM[0], W = cm.W, H = cm.H, L = cm.L, GOLD = 0xffd24a;
-  const col = god ? 0xb3121b : (sk.k || COLORS[sk.c]), acc = god ? GOLD : COLORS[sk.d ?? 7], pp = god ? 2 : (sk.p | 0);
+const BOG = new THREE.TorusGeometry(1.5, .62, 24, 56).rotateX(-Math.PI / 2), BDOME = new THREE.SphereGeometry(.62, 20, 14, 0, Math.PI * 2, 0, Math.PI / 2), BGLASS = new THREE.MeshPhongMaterial({ color: 0x9fd8ff, transparent: true, opacity: .55, shininess: 120, specular: 0xffffff });
+[CBG, CWG, CRG, cDark, cTire, cLight, cTail, cRim, cRimG, NEO.A, NEO.B, NEON_FLAG, NEON_POLE, BOG, BDOME, BGLASS].forEach(o => o.userData.keep = true);
+function starTex() {   // étoile de David bleue (contour)
+  const [c, g] = cv2(128, 128); g.strokeStyle = '#0038b8'; g.lineWidth = 9; g.lineJoin = 'miter';
+  for (const up of [1, 0]) { g.beginPath(); for (let i = 0; i < 3; i++) { const a = (up ? -Math.PI / 2 : Math.PI / 2) + i * 2.0944, x = 64 + Math.cos(a) * 46, y = 64 + Math.sin(a) * 46; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.closePath(); g.stroke(); }
+  return new THREE.CanvasTexture(c);
+}
+let BMAT = null;
+function boublikModel() {   // bublik = biscuit russe en anneau : pâte dorée brillante, graines de pavot, cockpit en verre dans le trou
+  if (!BMAT) {
+    const [c, g] = cv2(512, 256), gr = g.createLinearGradient(0, 0, 0, 256);
+    [[0, '#c98a2c'], [.25, '#f3c767'], [.5, '#c98a2c'], [.75, '#f3c767'], [1, '#c98a2c']].forEach(([t, col]) => gr.addColorStop(t, col));
+    g.fillStyle = gr; g.fillRect(0, 0, 512, 256); g.globalAlpha = .13; g.fillStyle = '#7a4a14'; for (let i = 0; i < 70; i++) g.fillRect(Math.random() * 512, Math.random() * 256, 24 + Math.random() * 40, 2);
+    g.globalAlpha = 1; g.fillStyle = '#2a1a10'; for (let i = 0; i < 800; i++) { const y = (Math.random() < .5 ? 64 : 192) + (Math.random() - .5) * 90; g.beginPath(); g.ellipse(Math.random() * 512, y, 2.3, 1.4, Math.random() * 3, 0, 7); g.fill(); }
+    BMAT = new THREE.MeshPhongMaterial({ map: new THREE.CanvasTexture(c), shininess: 55, specular: 0x886633 }); BMAT.userData.keep = true;
+  }
+  const g = new THREE.Group();
+  const ring = new THREE.Mesh(BOG, BMAT); ring.scale.set(.72, .62, 1); ring.position.y = .95; g.add(ring);
+  const floor = new THREE.Mesh(CBG, cDark); floor.scale.set(1.1, .08, 1.6); floor.position.y = .62; g.add(floor);
+  const dome = new THREE.Mesh(BDOME, BGLASS); dome.scale.set(.95, .85, 1.3); dome.position.y = .9; g.add(dome);
+  for (const s of [-1, 1]) {
+    const hl = new THREE.Mesh(CBG, cLight); hl.scale.set(.5, .16, .12); hl.position.set(s * .38, .95, 2.1); g.add(hl);
+    const tl = new THREE.Mesh(CBG, cTail); tl.scale.set(.5, .14, .12); tl.position.set(s * .38, .95, -2.1); g.add(tl);
+    for (const z of [-1.35, 1.35]) { const w = new THREE.Mesh(CWG, cTire); w.add(new THREE.Mesh(CRG, cRimG)); w.scale.setScalar(1.15); w.position.set(s * 1.2, .46, z); g.add(w); }
+  }
+  const ug = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 4.4).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffa940, transparent: true, opacity: .5, blending: THREE.AdditiveBlending, depthWrite: false }));
+  ug.position.y = .12; g.add(ug);
+  g.scale.setScalar(CSC); g.rotation.y = Math.PI / 2;
+  const root = new THREE.Group(); root.add(g); return root;
+}
+function carModel(sk) {
+  if (sk.b) return boublikModel();   // voiture de Turbo City Rush, avec ta couleur, ta peinture et ton modèle ; avant de la voiture = +x
+  const god = !!sk.g, isr = !god && !!sk.f, cm = CARM[sk.s] || CARM[0], W = cm.W, H = cm.H, L = cm.L, GOLD = 0xffd24a, BLUE = 0x0038b8;
+  const col = god ? 0xb3121b : isr ? 0xf2f5ff : (sk.k || COLORS[sk.c]), acc = god ? GOLD : isr ? BLUE : COLORS[sk.d ?? 7], pp = god ? 2 : isr ? 0 : (sk.p | 0);
   const bd = new THREE.MeshPhongMaterial({ color: col, shininess: 90, specular: 0x999999, emissive: god ? 0x2a0000 : 0 }), ac = new THREE.MeshPhongMaterial({ color: acc, shininess: 70, emissive: god ? 0x332200 : 0 });
   const g = new THREE.Group(), bg = new THREE.Group();
   const a = (m, sx, sy, sz, x, y, z) => { const o = new THREE.Mesh(CBG, m); o.scale.set(sx, sy, sz); o.position.set(x, y, z); bg.add(o); return o; };
-  a(bd, 2, .5, 4.4, 0, .6, 0); a(bd, 1.8, .28, 1.4, 0, .92, 1.35); a(cDark, 1.55, .5, 1.9, 0, 1.05, -.35); a(bd, 1.4, .08, 1.2, 0, 1.32, -.4); a(cDark, 2.1, .1, .35, 0, .35, 2.25);
+  a(bd, 2, .5, 4.4, 0, .6, 0); a(bd, 1.8, .28, 1.4, 0, .92, 1.35); a(cDark, 1.55, .5, 1.9, 0, 1.05, -.35); a(bd, 1.4, .08, 1.2, 0, 1.32, -.4); a(cDark, 1.96, .1, .3, 0, .36, 2.2);
   if (pp === 1) { a(ac, .4, .02, 1.4, 0, 1.075, 1.35); a(ac, .4, .02, 1.2, 0, 1.37, -.4); }
   if (pp === 2) for (const s of [-1, 1]) a(ac, .05, .1, 3.7, s * 1.01, .62, 0);
   if (pp === 3) a(ac, 1.8, .02, 1.4, 0, 1.075, 1.35);
-  a(bd, 2.1, .08, .6, 0, 1.3 + .3 * (god ? 1 : cm.sp), -2.1);
+  const wy = 1.18 + (god || cm.sp ? .27 : 0);   // aileron posé sur deux supports qui le relient au coffre, sans dépasser de la carrosserie
+  a(isr ? ac : bd, 1.9, .08, .55, 0, wy, -1.9);
   for (const s of [-1, 1]) {
-    a(cDark, .12, .5, .12, s * .7, 1.1, -2); a(cLight, .5, .16, .1, s * .6, .68, 2.22); a(cTail, .6, .14, .1, s * .6, .7, -2.22);
+    a(cDark, .12, wy - .85, .12, s * .6, (.85 + wy) / 2, -1.85); a(cLight, .5, .16, .1, s * .6, .68, 2.22); a(cTail, .6, .14, .1, s * .6, .7, -2.22);
     for (const z of [-1.4, 1.4]) { const w = new THREE.Mesh(CWG, cTire); w.add(new THREE.Mesh(CRG, god ? cRimG : cRim)); w.scale.setScalar(cm.ws); w.position.set(s * 1.02 * W, .4 * cm.ws, z * L); g.add(w); }
   }
   if (god) {   // faucille et marteau dorés sur le capot et le toit
     const tex = godTex(), mk = (sz, x, z, y) => { const d = new THREE.Mesh(new THREE.PlaneGeometry(sz, sz), new THREE.MeshBasicMaterial({ map: tex, transparent: true })); d.rotation.set(-Math.PI / 2, 0, Math.PI); d.position.set(x, y, z); bg.add(d); };
     mk(1.15, 0, 1.35, 1.08); mk(.75, 0, -.4, 1.375);
   }
+  if (isr) {   // drapeau d'Israël : fond blanc, deux bandes bleues, étoile de David
+    for (const x of [-.5, .5]) { a(ac, .26, .02, 1.4, x, 1.075, 1.35); a(ac, .26, .02, 1.2, x, 1.37, -.4); }
+    for (const s of [-1, 1]) { a(ac, .05, .1, 3.7, s * 1.01, .52, 0); a(ac, .05, .1, 3.7, s * 1.01, .78, 0); }
+    const tex = starTex(), mk = (sz, x, z, y) => { const d = new THREE.Mesh(new THREE.PlaneGeometry(sz, sz), new THREE.MeshBasicMaterial({ map: tex, transparent: true })); d.rotation.set(-Math.PI / 2, 0, Math.PI); d.position.set(x, y, z); bg.add(d); };
+    mk(.62, 0, 1.35, 1.09); mk(.5, 0, -.4, 1.385);
+  }
   bg.scale.set(W, H, L); g.add(bg);
-  const ug = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 4.4).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: god ? GOLD : col, transparent: true, opacity: god ? .6 : .38, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const ug = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 4.4).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: god ? GOLD : isr ? 0x2a6bff : col, transparent: true, opacity: god ? .6 : .38, blending: THREE.AdditiveBlending, depthWrite: false }));
   ug.position.y = .12; g.add(ug);
   g.scale.setScalar(CSC); g.rotation.y = Math.PI / 2;
   const root = new THREE.Group(); root.add(g); return root;
@@ -827,22 +868,33 @@ $('st').innerHTML = STY.map((s, i) => `<button class="alt" data-s="${i}">${s.n}<
 $('pt').innerHTML = ['Aucune', 'Bande centrale', 'Bandes côtés', 'Capot 2 tons'].map((n, i) => `<button class="alt" data-p="${i}">${n}</button>`).join('');
 $('sw2').innerHTML = COLORS.map((c, i) => `<button class="sw2" data-d="${i}" style="background:${hx(c)}"></button>`).join('');
 function markSkin() {
-  const q = (sel, f) => document.querySelectorAll(sel).forEach((b, i) => b.classList.toggle('sel', !skin.g && f(i)));
-  q('#sw button', i => !skin.k && i === skin.c); q('#st button', i => i === skin.s); q('#pt button', i => i === skin.p); q('#sw2 button', i => i === skin.d);
+  const q = (sel, f, kf) => document.querySelectorAll(sel).forEach((b, i) => b.classList.toggle('sel', !skin.g && !skin.b && (kf || !skin.f) && f(i)));
+  q('#sw button', i => !skin.k && i === skin.c); q('#st button', i => i === skin.s, 1); q('#pt button', i => i === skin.p); q('#sw2 button', i => i === skin.d);
 }
 const SL = ['Vitesse', 'Accélération', 'Adhérence', 'Maniabilité', 'Tenue météo'], barsHTML = k => '<span class="sb">' + [1, 2, 3, 4, 5].map(n => `<i${n <= k ? ' class="on"' : ''}></i>`).join('') + '</span>';
 const statHTML = v => v.st.map((k, i) => `<div class="stat"><span>${SL[i]}</span>${barsHTML(k)}</div>`).join('');
-function showStats() { const v = skin.g ? GODV : STY[skin.s]; $('vstat').innerHTML = statHTML(v); }
+function showStats() { const v = vOf(skin); $('vstat').innerHTML = statHTML(v); }
+const nameKey = n => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();   // « Israël », « ISRAEL » et « israel » sont le même prénom
+const BUB_NAMES = ['boublik', 'bublik', 'boublic', 'бублик'];   // Boublik / Bublik / Бублик
+let wasIsr = false, wasBub = false;
 function updateGod() {
-  const w = name.toLowerCase() === 'wanby'; if (!w) skin.g = 0;
-  $('god').style.display = $('testbtn').style.display = w ? '' : 'none'; $('god').textContent = skin.g ? 'GOD:ME : ON' : 'GOD:ME : OFF'; markSkin(); setPreview(); showStats();
+  const nn = nameKey(name), w = nn === 'wanby', isr = nn === 'israel', bub = BUB_NAMES.includes(nn), tst = nn === 'teste';
+  if (!w) skin.g = 0;
+  if (!isr) skin.f = 0; else if (!wasIsr) skin.f = 1;   // les voitures Israël et Boublik s'activent toutes seules avec le bon prénom (bouton pour les couper)
+  if (!bub) skin.b = 0; else if (!wasBub) skin.b = 1;
+  wasIsr = isr; wasBub = bub;
+  $('god').style.display = w ? '' : 'none'; $('isr').style.display = isr ? '' : 'none'; $('bub').style.display = bub ? '' : 'none'; $('testbtn').style.display = tst ? '' : 'none';
+  $('god').textContent = skin.g ? 'GOD:ME : ON' : 'GOD:ME : OFF'; $('isr').textContent = skin.f ? 'Voiture Israël : ON' : 'Voiture Israël : OFF'; $('bub').textContent = skin.b ? 'Voiture Boublik : ON' : 'Voiture Boublik : OFF';
+  markSkin(); setPreview(); showStats();
 }
-$('sw').onclick = e => { const b = e.target.closest('button'); if (b) { skin.c = +b.dataset.c; skin.k = 0; skin.g = 0; updateGod(); } };
-$('st').onclick = e => { const b = e.target.closest('button'); if (b) { skin.s = +b.dataset.s; skin.g = 0; updateGod(); } };
-$('pt').onclick = e => { const b = e.target.closest('button'); if (b) { skin.p = +b.dataset.p; skin.g = 0; updateGod(); } };
-$('sw2').onclick = e => { const b = e.target.closest('button'); if (b) { skin.d = +b.dataset.d; skin.g = 0; updateGod(); } };
-$('kc').oninput = () => { skin.k = parseInt($('kc').value.slice(1), 16) || 1; skin.g = 0; updateGod(); };
-$('god').onclick = () => { skin.g = skin.g ? 0 : 1; updateGod(); };
+$('sw').onclick = e => { const b = e.target.closest('button'); if (b) { skin.c = +b.dataset.c; skin.k = 0; skin.g = 0; skin.f = 0; skin.b = 0; updateGod(); } };
+$('st').onclick = e => { const b = e.target.closest('button'); if (b) { skin.s = +b.dataset.s; skin.g = 0; skin.b = 0; updateGod(); } };
+$('pt').onclick = e => { const b = e.target.closest('button'); if (b) { skin.p = +b.dataset.p; skin.g = 0; skin.f = 0; skin.b = 0; updateGod(); } };
+$('sw2').onclick = e => { const b = e.target.closest('button'); if (b) { skin.d = +b.dataset.d; skin.g = 0; skin.f = 0; skin.b = 0; updateGod(); } };
+$('kc').oninput = () => { skin.k = parseInt($('kc').value.slice(1), 16) || 1; skin.g = 0; skin.f = 0; skin.b = 0; updateGod(); };
+$('god').onclick = () => { skin.g = skin.g ? 0 : 1; if (skin.g) { skin.f = 0; skin.b = 0; } updateGod(); };
+$('isr').onclick = () => { skin.f = skin.f ? 0 : 1; if (skin.f) { skin.g = 0; skin.b = 0; } updateGod(); };
+$('bub').onclick = () => { skin.b = skin.b ? 0 : 1; if (skin.b) { skin.g = 0; skin.f = 0; } updateGod(); };
 $('name2').oninput = () => { name = $('name2').value.trim() || 'Pilote'; updateGod(); };
 const toSkin = () => { name = $('name').value.trim() || 'Pilote'; $('name2').value = name; updateGod(); show('p-skin'); };
 $('b-name').onclick = toSkin;
@@ -863,7 +915,7 @@ function toMenu(err) {
   dropCar(myCar3d); myCar3d = null;
   for (const id in others) dropCar(others[id].mesh); others = {};
   testMode = false; $('tp').style.display = 'none'; $('tpbtn').style.display = 'none'; room = me = null; racing = false; lastState = ''; cutAt = 0; $('ctl').style.display = 'none'; $('big').textContent = '';
-  buildMap(0); setPreview(); show('p-mode'); $('err').textContent = err || ''; $('watch').style.display = 'none';
+  buildMap(0); updateGod(); show('p-mode'); $('err').textContent = err || ''; $('watch').style.display = 'none';
 }
 
 // ---------- réseau ----------
@@ -936,7 +988,7 @@ function step(dt) {
   const up = keys.ArrowUp || keys.w || keys.z || touch.up || touch.nitro, dn = keys.ArrowDown || keys.s || touch.down;
   const lf = keys.ArrowLeft || keys.a || keys.q || touch.left, rt = keys.ArrowRight || keys.d || touch.right;
   const now = performance.now(), S = M.spd, on = M.kind === 'path' || (rn(car.x, car.y) > M.IN && rn(car.x, car.y) < 1);
-  const V = (me.skin.g ? GODV : STY[me.skin.s]) || STY[0], wf = k => 1 - (1 - W[k]) * V.wet;   // la météo touche plus ou moins chaque véhicule
+  const V = vOf(me.skin), wf = k => 1 - (1 - W[k]) * V.wet;   // la météo touche plus ou moins chaque véhicule
   const wSpd = wf('spd'), wGrip = wf('grip'), wSteer = wf('steer'), wBrk = wf('brake');
   const sup = now < boostUntil, shield = now < shieldUntil;
   if (nitro <= 0) nitLock = true; else if (nitro >= .25) nitLock = false;   // barre vide : turbo bloqué jusqu'à 25 %
@@ -998,7 +1050,7 @@ function hud() {
     `<div class="hw">${W.n} · ${W.d}${st}${isFinite(bestLap) ? ' · meilleur tour ' + (bestLap / 1000).toFixed(2) + ' s' : ''}</div>` + list;
 }
 
-// ---------- MODE TEST (compte Wanby) : bac à sable local, sans serveur ----------
+// ---------- MODE TEST (prénom « Teste ») : bac à sable local, sans serveur ----------
 const TRACKS = [
   { k: 'map', i: 0, n: 'Circuit classique' }, { k: 'map', i: 1, n: 'Désert' }, { k: 'map', i: 2, n: 'Nuit néon' }, { k: 'map', i: 3, n: 'Alpes' }, { k: 'map', i: 4, n: 'Lac' }, { k: 'map', i: 5, n: 'Lave' }, { k: 'map', i: 6, n: 'Palmiers' }, { k: 'map', i: 7, n: 'Canyon écarlate' }, { k: 'map', i: 8, n: 'Néon Downtown' },
   { k: 'path', id: 'line', n: 'Ligne droite 2,5 km' }, { k: 'path', id: 'slalom', n: 'Slalom serré' }];
@@ -1117,15 +1169,15 @@ function testHud() {
 function tpBuild() {
   $('tp-track').innerHTML = TRACKS.map((t, i) => `<button class="alt" data-i="${i}">${t.n}</button>`).join('');
   $('tp-wx').innerHTML = Object.keys(WX).map(k => `<button class="alt" data-i="${k}">${WX[k].n}</button>`).join('');
-  $('tp-car').innerHTML = [...STY.map(v => v.n), 'GOD:ME'].map((n, i) => `<button class="alt" data-i="${i}">${n}</button>`).join('');
+  $('tp-car').innerHTML = [...STY.map(v => v.n), 'GOD:ME', 'Israël', 'Boublik'].map((n, i) => `<button class="alt" data-i="${i}">${n}</button>`).join('');
   $('tp-sw').innerHTML = COLORS.map((c, i) => `<button class="sw" data-i="${i}" style="background:${hx(c)}"></button>`).join('');
   $('tp-pt').innerHTML = ['Aucune', 'Centrale', 'Côtés', 'Capot'].map((n, i) => `<button class="alt" data-i="${i}">${n}</button>`).join('');
   tapDel($('tp-track'), e => loadTest(+e.target.dataset.i, tcfg.wx));
   tapDel($('tp-wx'), e => loadTest(tcfg.track, e.target.dataset.i, true));
-  tapDel($('tp-car'), e => { const i = +e.target.dataset.i; if (i >= STY.length) skin.g = 1; else { skin.s = i; skin.g = 0; } tpCar(); });
-  tapDel($('tp-sw'), e => { skin.c = +e.target.dataset.i; skin.k = 0; skin.g = 0; tpCar(); });
-  tapDel($('tp-pt'), e => { skin.p = +e.target.dataset.i; skin.g = 0; tpCar(); });
-  $('tp-kc').oninput = () => { skin.k = parseInt($('tp-kc').value.slice(1), 16) || 1; skin.g = 0; tpCar(); };
+  tapDel($('tp-car'), e => { const i = +e.target.dataset.i; skin.g = skin.f = skin.b = 0; if (i === STY.length) skin.g = 1; else if (i === STY.length + 1) skin.f = 1; else if (i === STY.length + 2) skin.b = 1; else skin.s = i; tpCar(); });
+  tapDel($('tp-sw'), e => { skin.c = +e.target.dataset.i; skin.k = 0; skin.g = 0; skin.f = 0; skin.b = 0; tpCar(); });
+  tapDel($('tp-pt'), e => { skin.p = +e.target.dataset.i; skin.g = 0; skin.f = 0; skin.b = 0; tpCar(); });
+  $('tp-kc').oninput = () => { skin.k = parseInt($('tp-kc').value.slice(1), 16) || 1; skin.g = 0; skin.f = 0; skin.b = 0; tpCar(); };
   $('tp-reset').onclick = () => placeTest();
   $('tp-inf').onclick = () => { tcfg.inf = !tcfg.inf; tpMark(); };
   $('tpbtn').onclick = () => { $('tp').style.display = $('tp').style.display === 'block' ? 'none' : 'block'; };
@@ -1134,8 +1186,8 @@ function tpBuild() {
 function tpMark() {
   const mark = (id, f) => [...$(id).children].forEach((b, i) => b.classList.toggle('sel', f(b, i)));
   mark('tp-track', (b, i) => i === tcfg.track); mark('tp-wx', b => b.dataset.i === wxKey);
-  mark('tp-car', (b, i) => skin.g ? i === STY.length : i === skin.s); mark('tp-sw', (b, i) => !skin.g && !skin.k && i === skin.c); mark('tp-pt', (b, i) => !skin.g && i === skin.p);
-  const v = skin.g ? GODV : STY[skin.s]; $('tp-stat').innerHTML = statHTML(v);
+  mark('tp-car', (b, i) => skin.g ? i === STY.length : skin.f ? i === STY.length + 1 : skin.b ? i === STY.length + 2 : i === skin.s); mark('tp-sw', (b, i) => !skin.g && !skin.f && !skin.b && !skin.k && i === skin.c); mark('tp-pt', (b, i) => !skin.g && !skin.f && !skin.b && i === skin.p);
+  const v = vOf(skin); $('tp-stat').innerHTML = statHTML(v);
   $('tp-inf').textContent = tcfg.inf ? 'Turbo infini : ON' : 'Turbo infini : OFF';
 }
 
@@ -1234,6 +1286,15 @@ addEventListener('appinstalled', () => { $('install').style.display = 'none'; $(
 if (/iphone|ipad|ipod/i.test(navigator.userAgent) && !navigator.standalone) $('iosTip').style.display = '';
 // ---------- nouveautés ----------
 const NEWS = [
+  { v: 'V2.01.19', t: 'Voiture Boublik', items: [
+    '<b>Voiture Boublik</b> : un gros biscuit russe en anneau (bublik), pâte dorée brillante avec graines de pavot, cockpit vitré au milieu, roues dorées et halo orange. Elle a <b>toutes les stats au maximum</b> (le meilleur de chaque stat parmi toutes les voitures : vitesse, accélération, adhérence, maniabilité et tenue météo).',
+    'Elle se débloque avec le prénom « <b>Boublik</b> » (ou Bublik, ou Бублик) : elle s’active toute seule, et un bouton du profil permet de la couper. Elle est aussi dans le Mode Test.',
+  ] },
+  { v: 'V2.01.18', t: 'Ailerons, voiture Israël et Mode Test', items: [
+    '<b>Ailerons arrière</b> corrigés : ils sont maintenant fixés au coffre par deux supports et ne dépassent plus de la carrosserie (tous les modèles, GOD:ME compris).',
+    '<b>Voiture Israël</b> : si ton prénom est « Israel », tu as une voiture aux couleurs du drapeau (blanche, deux bandes bleues, étoile de David). Elle s’active toute seule et se désactive avec le bouton du profil.',
+    '<b>Mode Test</b> : il se débloque maintenant avec le prénom « <b>Teste</b> » (et non plus Wanby). Il permet aussi d’essayer la voiture Israël.',
+  ] },
   { v: 'V2.01.17', t: 'Nouvelles maps et salle néon', items: [
     '<b>3 nouvelles maps</b> dans l’esprit de Turbo City Rush mais avec leurs propres tracés (plusieurs courbes différentes) : <b>Baie des Palmiers</b> (mer turquoise, îles de sable, palmiers), <b>Canyon écarlate</b> (falaises rouges, volcan, lave) et <b>Néon Downtown</b> (gratte-ciel néon). Elles sont aussi dans le Mode Test.',
     '<b>Fond des menus</b> : une salle d’exposition néon où tes voitures tournent sous différents angles, avec anneaux, tubes lumineux, grille et étincelles. La <b>boutique de voitures</b> a le même décor, centré sur ta voiture.',
