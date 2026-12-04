@@ -184,7 +184,7 @@
     <small class="l">Peinture</small><div class="row" id="tp-pt"></div>
     <div id="tp-stat"></div>
     <div class="row"><button class="alt" id="tp-reset">Replacer (R)</button><button class="alt" id="tp-inf">Turbo infini : OFF</button></div></div>
-  <div id="ver">Course 3D · V2.01.16 · créé par Wanby</div>
+  <div id="ver">Course 3D · V2.01.17 · créé par Wanby</div>
 
   <div id="msg">
     <div class="box on" id="p-name"><h1 class="logo">COURSE<span>3D</span></h1><div class="checker"></div><input id="name" maxlength="12" placeholder="Ton prénom" autocomplete="off"><button id="b-name">Suivant</button></div>
@@ -227,7 +227,7 @@ function tapDel(box, fn) {
   box.addEventListener('pointercancel', () => key = null);
   box.addEventListener('click', e => { if (e.detail === 0) { const b = find(e); b && fn({ target: b }); } });
 }
-const VER = 'V2.01.16', CX = 600, CY = 400, esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const VER = 'V2.01.17', CX = 600, CY = 400, esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let LAPS = 3, cutAt = 0, nitro = 1, nitLock = false, nitOn = false, curLap = -1, lapStart = 0, bestLap = Infinity, boostUntil = 0, shieldUntil = 0, picks = [], AC = null, eng = null, gainE = null, muted = false;
 const COLORS = [0xe63946, 0xf4a261, 0x2a9d8f, 0x4cc9f0, 0xb5179e, 0xffd166, 0x90be6d, 0xf8f9fa];
 const STY = [{ n: 'Sport', spd: 1.04, acc: 1.0, grp: 1.0, hdl: 1.0, wet: 1.0, st: [3, 3, 3, 3, 3], L: 40, H: 6, cl: 16, ch: 5, cx: -4, wr: 4.5, sp: 1 }, { n: 'Buggy', spd: .94, acc: 1.1, grp: 1.1, hdl: 1.1, wet: .8, st: [2, 4, 4, 4, 4], L: 34, H: 8, cl: 14, ch: 9, cx: -2, wr: 6.5, sp: 0 }, { n: 'Muscle', spd: 1.07, acc: 1.12, grp: .85, hdl: .85, wet: 1.15, st: [4, 4, 2, 2, 2], L: 38, H: 9, cl: 24, ch: 8, cx: -5, wr: 5, sp: 0 }, { n: 'Rallye', spd: .98, acc: 1.0, grp: 1.15, hdl: 1.05, wet: .55, st: [3, 3, 5, 4, 5], L: 36, H: 8, cl: 18, ch: 7, cx: -3, wr: 6, sp: 1 }, { n: 'Coupé', spd: 1.1, acc: .88, grp: .92, hdl: .88, wet: 1.25, st: [5, 2, 3, 2, 2], L: 42, H: 5, cl: 14, ch: 4, cx: -8, wr: 4.5, sp: 0 }];
@@ -241,13 +241,17 @@ const WX = {
 };
 let W = WX.clear, wxKey = 'clear';
 const STEER = 2.4;   // sensibilité de direction (avant : 2.8) — baisse-la pour des virages plus doux
+const BASE_SPD = 1.35;   // même vitesse des voitures sur toutes les maps
 const MAPS = [
-  { n: 'Circuit classique', len: 'Moyenne', A: 700, B: 440, IN: .62, w: 0, k: 2, ground: 0x3d7a45, sky: 0x8ecae6, road: 0x4a4e55, amb: .8, theme: 'forest', spd: 1.3, deco: 260, fog: 3200 },
-  { n: 'Trèfle du désert', len: 'Longue', A: 760, B: 620, IN: .62, w: .25, k: 3, ground: 0xc9a35c, sky: 0xf4c28a, road: 0x5a4d44, amb: .85, theme: 'desert', spd: 1.35, deco: 300, fog: 3400 },
-  { n: 'Anneau de nuit', len: 'Longue · ville néon', A: 900, B: 520, IN: .7, w: .16, k: 5, ground: 0x1d3b2a, sky: 0x0b1026, road: 0x30343c, amb: .55, theme: 'night', spd: 1.35, deco: 280, fog: 3000 },
-  { n: 'Grand Prix des Alpes', len: 'Très longue · routes larges · 2 tours', A: 1700, B: 1100, IN: .8, w: .18, k: 4, ground: 0x4f8a4a, sky: 0x9fd3f0, road: 0x3f4349, amb: .8, theme: 'alpine', spd: 2.1, laps: 2, deco: 700, fog: 6000 },
-  { n: 'Lac des Cimes', len: 'Longue · île et pont', A: 820, B: 540, IN: .64, w: .14, k: 3, ground: 0x4a9a4e, liquid: 0x2a9fe0, sky: 0xcdeeff, road: 0x3f444c, amb: .85, theme: 'lake', spd: 1.35, deco: 200, fog: 3600 },
-  { n: 'Canyon de lave', len: 'Longue · volcan', A: 860, B: 560, IN: .66, w: .2, k: 4, ground: 0x2b1814, liquid: 0xff4a10, sky: 0xff7a2a, road: 0x2b2b30, amb: .75, theme: 'lava', spd: 1.4, deco: 220, fog: 3200 }];
+  { n: 'Circuit classique', len: 'Moyenne', A: 700, B: 440, IN: .62, w: 0, k: 2, ground: 0x3d7a45, sky: 0x8ecae6, road: 0x4a4e55, amb: .8, theme: 'forest', spd: BASE_SPD, deco: 260, fog: 3200 },
+  { n: 'Trèfle du désert', len: 'Longue', A: 760, B: 620, IN: .62, w: .25, k: 3, ground: 0xc9a35c, sky: 0xf4c28a, road: 0x5a4d44, amb: .85, theme: 'desert', spd: BASE_SPD, deco: 300, fog: 3400 },
+  { n: 'Anneau de nuit', len: 'Longue · ville néon', A: 900, B: 520, IN: .7, w: .16, k: 5, ground: 0x1d3b2a, sky: 0x0b1026, road: 0x30343c, amb: .55, theme: 'night', spd: BASE_SPD, deco: 280, fog: 3000 },
+  { n: 'Grand Prix des Alpes', len: 'Très longue · routes larges · 2 tours', A: 1700, B: 1100, IN: .8, w: .18, k: 4, ground: 0x4f8a4a, sky: 0x9fd3f0, road: 0x3f4349, amb: .8, theme: 'alpine', spd: BASE_SPD, laps: 2, deco: 700, fog: 6000 },
+  { n: 'Lac des Cimes', len: 'Longue · île et pont', A: 820, B: 540, IN: .64, w: .14, k: 3, ground: 0x4a9a4e, liquid: 0x2a9fe0, sky: 0xcdeeff, road: 0x3f444c, amb: .85, theme: 'lake', spd: BASE_SPD, deco: 200, fog: 3600 },
+  { n: 'Canyon de lave', len: 'Longue · volcan', A: 860, B: 560, IN: .66, w: .2, k: 4, ground: 0x2b1814, liquid: 0xff4a10, sky: 0xff7a2a, road: 0x2b2b30, amb: .75, theme: 'lava', spd: BASE_SPD, deco: 220, fog: 3200 },
+  { n: 'Baie des Palmiers', len: 'Longue · mer et palmiers', A: 880, B: 580, IN: .66, h: [[2, .2, .4], [3, .11, 2.1]], landR: 1.3, ground: 0x4fbf6a, liquid: 0x12b8d8, sky: 0xbfeaff, road: 0x3f444c, amb: .9, theme: 'tropic', spd: BASE_SPD, deco: 240, fog: 3600 },
+  { n: 'Canyon écarlate', len: 'Longue · falaises rouges', A: 920, B: 600, IN: .66, h: [[2, .16, 1], [3, .12, 0], [5, .06, 2]], ground: 0xd9774a, sky: 0xffb27a, road: 0x3a2f2c, amb: .9, theme: 'canyon', spd: BASE_SPD, deco: 240, fog: 3400 },
+  { n: 'Néon Downtown', len: 'Longue · gratte-ciel néon', A: 880, B: 540, IN: .68, h: [[2, .17, 1.1], [4, .09, .6], [6, .05, 2]], ground: 0x14102a, sky: 0x070416, road: 0x23232f, amb: .6, theme: 'neon', spd: BASE_SPD, deco: 120, fog: 3000 }];
 const hx = n => '#' + n.toString(16).padStart(6, '0');
 const scol = s => s.g ? 0xb3121b : (s.k || COLORS[s.c]);
 let ws = null;
@@ -331,7 +335,9 @@ function shopView(on) { if (on) sideMQ.matches ? cam.setViewOffset(innerWidth, i
 const resize = () => { renderer.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); if (offOn) shopView(true); };
 addEventListener('resize', resize); resize();
 
-const sc = t => 1 + M.w * Math.cos(M.k * t);
+const shp = (m, t) => m.h ? 1 + m.h.reduce((a, [k, q, p]) => a + q * Math.sin(k * t + p), 0) : 1 + m.w * Math.cos(m.k * t);   // forme du circuit : une courbe (w, k) ou plusieurs (h)
+const shMax = m => m.h ? 1 + m.h.reduce((a, [, q]) => a + Math.abs(q), 0) : 1 + m.w;
+const sc = t => shp(M, t);
 const P = (t, r) => [CX + M.A * r * sc(t) * Math.cos(t), CY + M.B * r * sc(t) * Math.sin(t)];
 const rn = (x, y) => Math.hypot((x - CX) / M.A, (y - CY) / M.B) / sc(Math.atan2((y - CY) / M.B, (x - CX) / M.A));
 const lane = () => (1 + M.IN) / 2, gap = () => 45 / (M.A * .8);
@@ -376,6 +382,9 @@ const TH = {
   night:  { top: 0x04061a, mid: 0x3a2d6e, bot: 0x0d1030, sun: 0xaad4ff, sd: [-.4, .6, -.5], stars: 1, hill: [0x0c1230, 0x151a40] },
   alpine: { top: 0x2a74e6, mid: 0xd5ecff, bot: 0x8fb0c4, sun: 0xfff4d0, sd: [.4, .6, .45], hill: [0x6f8aa0, 0xdfe9f2] },
   lake:   { top: 0x2c86dc, mid: 0xcdeeff, bot: 0x6fb2d8, sun: 0xfff2c8, sd: [.5, .35, .4], hill: [0x5f9970, 0x9fb8c9], liquid: 0x2a9fe0, liq2: '#cdeeff', land: 0x4a9a4e, rim: 0xe9d9a6 },
+  tropic: { top: 0x1f8fe8, mid: 0xbfeaff, bot: 0x57c7d8, sun: 0xfff0c0, sd: [.5, .45, .35], hill: [0x3f9a5a, 0x9fc8d8], liquid: 0x12b8d8, liq2: '#d8fbff', land: 0x4fbf6a, rim: 0xf3dca0 },
+  canyon: { top: 0xf06a2a, mid: 0xffb27a, bot: 0xb84a2a, sun: 0xffd9a0, sd: [.6, .25, .4], hill: [0xb5472a, 0xd9774a] },
+  neon:   { top: 0x070416, mid: 0x4a1a7a, bot: 0x120828, sun: 0xff7ad9, sd: [-.3, .5, -.6], stars: 1, hill: [0x1a0f3a, 0x2a1450] },
   lava:   { top: 0x1c0806, mid: 0xff7a2a, bot: 0x3a1008, sun: 0xff9a3a, sd: [.3, .18, .7], hill: [0x2a0f0b, 0x4a1a10], liquid: 0xff4a10, liq2: '#ffd24a', land: 0x2b1814, rim: 0x5a2a1a },
 };
 const GRAY = { rain: [0x6e7a88, .72], fog: [0xb9c3cc, .88], snow: [0xdbe4ee, .7] };
@@ -446,8 +455,8 @@ skyMesh.frustumCulled = false; skyMesh.renderOrder = -10; scene.add(skyMesh);
 let blimp = null, neon = null;
 
 function sceneBase(wx) {
-  wxKey = WX[wx] ? wx : 'clear'; W = WX[wxKey]; blimp = null; if (world) { scene.remove(world); disposeTree(world); } world = new THREE.Group(); scene.add(world); neon = { fl: [] };
-  const T = TH[M.theme] || TH.forest, dark = M.theme === 'night' || M.theme === 'lava', g = GRAY[wxKey];
+  wxKey = WX[wx] ? wx : 'clear'; W = WX[wxKey]; blimp = null; if (world) { scene.remove(world); disposeTree(world); } world = new THREE.Group(); scene.add(world); neon = { fl: [] }; world.visible = !SR.on;
+  const T = TH[M.theme] || TH.forest, dark = M.theme === 'night' || M.theme === 'lava' || M.theme === 'neon', g = GRAY[wxKey];
   const tint = c => g ? mixHex(c, dark ? 0x141a24 : g[0], dark ? g[1] * .55 : g[1]) : new THREE.Color(c);
   const top = tint(T.top), mid = tint(T.mid), bot = tint(T.bot);
   let fn = 500, ff = M.fog, ai = M.amb;
@@ -461,15 +470,16 @@ function sceneBase(wx) {
   const isle = !!T.liquid;
   const gm = isle ? new THREE.MeshBasicMaterial({ map: liquidTex(T), color: g ? 0xaab4be : 0xffffff }) : mat(wxKey === 'snow' ? (dark ? 0x9aa6b5 : 0xeef3f7) : M.ground);
   const gr = new THREE.Mesh(new THREE.PlaneGeometry(30000, 30000), gm); gr.rotation.x = -Math.PI / 2; gr.position.set(CX, isle ? -6 : 0, CY); world.add(gr); groundMesh = gr;
+  if (SR.on) srStyle();
 }
 const shade = (c, f) => { const k = new THREE.Color(c); k.r = Math.min(1, k.r * f); k.g = Math.min(1, k.g * f); k.b = Math.min(1, k.b * f); return k.getHex(); };
 function buildMap(i, wx) {
   curMap = i; M = MAPS[i]; LAPS = M.laps || 3; sceneBase(wx);
-  const T = M.theme, TT = TH[T], isle = !!TT.liquid, night = T === 'night', lava = T === 'lava', wet = wxKey === 'rain', snowy = wxKey === 'snow', TWO = 6.2832;
+  const T = M.theme, TT = TH[T], isle = !!TT.liquid, night = T === 'night' || T === 'neon', lava = T === 'lava', wet = wxKey === 'rain', snowy = wxKey === 'snow', TWO = 6.2832, LR = M.landR || 1.85;
   RB = { pos: [], col: [], idx: [] };
   const landC = snowy ? 0xe8eef4 : isle ? TT.land : M.ground;       // terre + pelouse à bandes (île pour le lac et la lave)
-  if (isle) { ring(0, 1.85, .05, landC, 0, TWO, 160); ring(1.85, 1.95, .06, snowy ? 0xffffff : TT.rim, 0, TWO, 160); wall(1.95, .06, -8, shade(TT.rim, .55)); }
-  for (let k = 0; k < 120; k++) { const a = k * TWO / 120, b = (k + 1) * TWO / 120, c = shade(landC, k % 2 ? 1.1 : .9); ring(1.05, isle ? 1.8 : 1.6, .12, c, a, b, 1); ring(.02, M.IN - .05, .12, c, a, b, 1); }
+  if (isle) { ring(0, LR, .05, landC, 0, TWO, 160); ring(LR, LR + .1, .06, snowy ? 0xffffff : TT.rim, 0, TWO, 160); wall(LR + .1, .06, -8, shade(TT.rim, .55)); }
+  for (let k = 0; k < 120; k++) { const a = k * TWO / 120, b = (k + 1) * TWO / 120, c = shade(landC, k % 2 ? 1.1 : .9); ring(1.05, isle ? LR - .05 : 1.6, .12, c, a, b, 1); ring(.02, M.IN - .05, .12, c, a, b, 1); }
   const road = wet ? shade(M.road, .6) : snowy ? shade(M.road, 1.45) : M.road;
   ring(M.IN, 1, .3, road); ring(lane() - .09, lane() + .09, .32, shade(road, wet ? .82 : .9));
   ring(1 - .018, 1 - .01, .36, 0xffffff); ring(M.IN + .01, M.IN + .018, .36, 0xffffff);
@@ -481,20 +491,25 @@ function buildMap(i, wx) {
   // décor
   let seed = 11 + i * 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   const SS = [-.03, 2.2, 4.1], inStand = t => SS.some(s0 => { let d = t - s0; d -= Math.round(d / TWO) * TWO; return d > -.1 && d < .6; });
-  const trees = [], trunks = [], rocks = [], cacti = [], lamps = [], bulbs = [], spires = [];
+  const trees = [], trunks = [], rocks = [], cacti = [], lamps = [], bulbs = [], spires = [], palmT = [], palmL = [], mesas = [];
   for (let k = 0; k < M.deco; k++) {
-    const t = rnd() * 6.283, out = rnd() < .75, r = out ? 1.1 + rnd() * (isle ? .5 : .9) : .08 + rnd() * Math.max(.05, M.IN - .25), [x, z] = P(t, r), h = 28 + rnd() * 40, w = 9 + rnd() * 8;
+    const t = rnd() * 6.283, out = rnd() < .75, r = out ? 1.1 + rnd() * (isle ? Math.max(.08, LR - 1.35) : .9) : .08 + rnd() * Math.max(.05, M.IN - .25), [x, z] = P(t, r), h = 28 + rnd() * 40, w = 9 + rnd() * 8;
     if (out && r < 1.5 && inStand(t)) continue;
     if (T === 'desert') { if (rnd() < .5) cacti.push([x, h / 2, z, 3.5, h * .7, 3.5]); else { const s = 6 + rnd() * 14; rocks.push([x, s * .4, z, s, s * .7, s]); } }
+    else if (T === 'tropic') { const hh = 40 + rnd() * 40; palmT.push([x, hh / 2, z, 1.8, hh, 1.8]); palmL.push([x, hh, z, 24, 9, 24, rnd() * 3]); if (rnd() < .2) { const s = 6 + rnd() * 10; rocks.push([x + 14, s * .4, z, s, s * .7, s]); } }
+    else if (T === 'canyon') { const s = 10 + rnd() * 30; if (rnd() < .45) mesas.push([x, s * 1.2, z, s * 1.2, s * 2.4, s * 1.2, rnd() * 3]); else rocks.push([x, s * .4, z, s, s * .7, s]); }
+    else if (T === 'neon') { /* la ville est ajoutée plus bas */ }
     else if (lava) { if (rnd() < .6) spires.push([x, h * .7, z, w * .8, h * 1.4, w * .8]); else { const s = 6 + rnd() * 14; rocks.push([x, s * .4, z, s, s * .7, s]); } }
     else { trees.push([x, 8 + h / 2, z, w, h, w]); trunks.push([x, 4, z, 2.5, 8, 2.5]); if (T === 'alpine' && rnd() < .25) { const s = 8 + rnd() * 16; rocks.push([x + 20, s * .4, z, s, s * .7, s]); } }
   }
   if (night) for (let t = 0; t < TWO; t += .09) { const [x, z] = P(t, 1.06); lamps.push([x, 20, z, 1.2, 40, 1.2]); bulbs.push([x, 42, z, 5, 5, 5]); }
   const dk = night ? 0x123d22 : T === 'alpine' ? 0x1b5a35 : T === 'lake' ? 0x2a7a3c : 0x1f5f2e;
   if (trees.length) { inst(new THREE.ConeGeometry(1, 1, 8), mat(dk), trees); inst(new THREE.CylinderGeometry(1, 1, 1, 6), mat(0x6b4423), trunks); }
+  if (palmT.length) { inst(new THREE.CylinderGeometry(1, 1, 1, 6), mat(0x7a5a38), palmT); inst(new THREE.ConeGeometry(1, 1, 7), mat(0x2fae4f), palmL); }
+  if (mesas.length) inst(new THREE.CylinderGeometry(.7, 1, 1, 7), mat(0xb4673a), mesas);
   if (cacti.length) inst(new THREE.CylinderGeometry(1, 1, 1, 8), mat(0x2f7d3a), cacti);
   if (spires.length) inst(new THREE.ConeGeometry(1, 1, 5), mat(0x3a1a12), spires);
-  if (rocks.length) inst(new THREE.IcosahedronGeometry(1, 0), mat(T === 'desert' ? 0x9a6b43 : lava ? 0x3a2018 : 0x7d838a), rocks);
+  if (rocks.length) inst(new THREE.IcosahedronGeometry(1, 0), mat(T === 'desert' ? 0x9a6b43 : T === 'canyon' ? 0xa5421f : lava ? 0x3a2018 : 0x7d838a), rocks);
   if (lamps.length) {
     inst(new THREE.CylinderGeometry(1, 1, 1, 6), mat(0x333333), lamps); inst(new THREE.SphereGeometry(1, 8, 6), new THREE.MeshBasicMaterial({ color: 0xfff1a8 }), bulbs);
     const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(bulbs.flatMap(b => [b[0], b[1], b[2]]), 3));
@@ -527,9 +542,37 @@ function buildMap(i, wx) {
     inst(new THREE.BoxGeometry(1, 1, 1), mat(0x6b7280), [[bx + dx * 360, 2, bz + dz * 360, 30, 4, 720, rot]]); inst(new THREE.BoxGeometry(1, 1, 1), mat(0x4b5563), pil);
     inst(new THREE.BoxGeometry(1, 1, 1), mat(0xf2f2f2), [-1, 1].map(s => [bx + dx * 360 - dz * 14 * s, 5, bz + dz * 360 + dx * 14 * s, 1.4, 3, 720, rot]));
   }
-  if (lava) {                                                         // volcan avec lueur
-    const [vx, vz] = P(2.2, 3.0), vc = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 12), mat(0x2a120d)); vc.scale.set(700, 800, 700); vc.position.set(vx, 400, vz); world.add(vc);
+  if (lava || T === 'canyon') {                                       // volcan avec lueur
+    const [vx, vz] = P(2.2, 3.0), vc = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 12), mat(lava ? 0x2a120d : 0x7a3a28)); vc.scale.set(700, 800, 700); vc.position.set(vx, 400, vz); world.add(vc);
     const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex, color: 0xff7a1a, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); gl.scale.set(1100, 1100, 1); gl.position.set(vx, 830, vz); world.add(gl);
+  }
+  if (T === 'tropic') {                                               // petites îles de sable avec palmiers dans la mer
+    const isl = [], pt2 = [], pl2 = [];
+    for (let k = 0; k < 16; k++) {
+      const [x, z] = P(rnd() * TWO, 1.7 + rnd() * 1.4), r = 26 + rnd() * 42; isl.push([x, -3.4, z, r, 5, r]);
+      for (let j = 0, n = 3 + (rnd() * 4 | 0); j < n; j++) { const a = rnd() * TWO, d = rnd() * r * .6, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d, hh = 38 + rnd() * 34; pt2.push([px, hh / 2 - 1, pz, 1.8, hh, 1.8]); pl2.push([px, hh - 1, pz, 22, 9, 22, rnd() * 3]); }
+    }
+    inst(new THREE.CylinderGeometry(1, 1.15, 1, 18), mat(0xf3dca0), isl); inst(new THREE.CylinderGeometry(1, 1, 1, 6), mat(0x7a5a38), pt2); inst(new THREE.ConeGeometry(1, 1, 7), mat(0x2fae4f), pl2);
+  }
+  if (T === 'canyon') {                                               // falaises rouges de chaque côté de la route + flaques de lave
+    const wl = [[], []], cp = [], lp = [];
+    for (let k = 0; k < 170; k++) {
+      const t = k / 170 * TWO + rnd() * .02; if (inStand(t)) continue;
+      const side = k % 2, r = side ? 1.2 + rnd() * .3 : Math.max(.12, M.IN - .28 - rnd() * .2), [x, z] = P(t, r), h = 70 + rnd() * 150, w = 50 + rnd() * 70;
+      wl[k % 2].push([x, h / 2, z, w, h, w * .8, rnd() * 3]); if (rnd() < .5) cp.push([x, h + 14, z, w * .55, 28, w * .45, rnd() * 3]);
+    }
+    inst(new THREE.BoxGeometry(1, 1, 1), mat(0xb5472a), wl[0]); inst(new THREE.BoxGeometry(1, 1, 1), mat(0xd9774a), wl[1]); inst(new THREE.ConeGeometry(1, 1, 5), mat(0xa5421f), cp);
+    for (let k = 0; k < 18; k++) { const [x, z] = P(rnd() * TWO, 1.5 + rnd() * 1.3), r = 24 + rnd() * 60; lp.push([x, .4, z, r, .6, r]); }
+    inst(new THREE.CylinderGeometry(1, 1, 1, 18), new THREE.MeshBasicMaterial({ color: 0xff5a1a }), lp);
+  }
+  if (T === 'neon') {                                                 // centre-ville : gratte-ciel serrés le long de la route
+    const txs = [bldTex(true, 3), bldTex(true, 9), bldTex(true, 15)], bl = [[], [], []];
+    for (let k = 0; k < 150; k++) {
+      const t = rnd() * TWO; if (inStand(t)) continue;
+      const side = k % 2, r = side ? 1.2 + rnd() * .5 : Math.max(.12, M.IN - .2 - rnd() * .3), [x, z] = P(t, r), w = 40 + rnd() * 70, h = 90 + rnd() * rnd() * 520;
+      bl[k % 3].push([x, h / 2, z, w, h, w, rnd() * 3]);
+    }
+    bl.forEach((arr, j) => inst(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ map: txs[j] }), arr));
   }
   // portique de départ
   const [x1, z1] = P(0, M.IN - .05), [x2] = P(0, 1.05), mid = (x1 + x2) / 2, len = Math.abs(x2 - x1), H = Math.max(50, len * .25);
@@ -631,7 +674,7 @@ function carModel(sk) {   // voiture de Turbo City Rush, avec ta couleur, ta pei
 }
 function makeCar(info) {
   const g = carModel(info.skin);
-  if (M.theme === 'night' || M.theme === 'lava' || wxKey === 'fog' || wxKey === 'rain') {                              // phares qui brillent
+  if (M.theme === 'night' || M.theme === 'lava' || M.theme === 'neon' || wxKey === 'fog' || wxKey === 'rain') {                              // phares qui brillent
     const cm = CARM[info.skin.s] || CARM[0];
     for (const z of [-6, 6]) { const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex, color: 0xfff2b0, blending: THREE.AdditiveBlending, depthWrite: false })); gl.scale.set(26, 26, 1); gl.position.set(22 * cm.L + 6, 8, z); g.add(gl); }
   }
@@ -657,6 +700,7 @@ function neonPoles(items) {   // items : [x, z, cap, numéro de couleur]
 }
 function updateNeon(tt) {
   NEO.A.color.setHSL(.5 + .07 * Math.sin(tt * .8), 1, .56); NEO.B.color.setHSL(.9 + .05 * Math.sin(tt * .6), 1, .6);
+  SRM.a.color.copy(NEO.A.color); SRM.ba.color.copy(NEO.A.color); SRM.b.color.copy(NEO.B.color); SRM.bb.color.copy(NEO.B.color);
   if (!neon) return;
   neon.fl.forEach(({ im, arr }) => {
     arr.forEach((f, i) => { NO.position.set(f.x, 44, f.z); NO.rotation.set(0, f.r + Math.sin(tt * 4 + f.ph) * .35, Math.sin(tt * 5 + f.ph) * .06); NO.scale.set(1 + .1 * Math.sin(tt * 6 + f.ph), 1, 1); NO.updateMatrix(); im.setMatrixAt(i, NO.matrix); });
@@ -689,22 +733,83 @@ function neonPath(pts, half) {   // routes du mode Test
   const rail = (sd, mt) => { const pos = [], idx = []; for (let i = 0; i < n; i++) { const p = pts[i], nx = -Math.sin(p.a), nz = Math.cos(p.a), o = (half + 16) * sd; pos.push(p.x + nx * (o - 2), 6.5, p.z + nz * (o - 2), p.x + nx * (o + 2), 6.5, p.z + nz * (o + 2)); if (i < n - 1) { const j = i * 2; idx.push(j, j + 1, j + 2, j + 1, j + 3, j + 2); } } neonRibbon(pos, idx, mt); };
   rail(1, NEO.A); rail(-1, NEO.B);
 }
+// ---------- salle d'exposition néon : fond des menus et de la boutique (voitures sous plusieurs angles, anneaux et tubes lumineux, étincelles) ----------
+const SR = { g: new THREE.Group(), cars: [], spots: [], main: null, on: false, snap: true, l1: new THREE.PointLight(0xff2d95, 0, 900), l2: new THREE.PointLight(0x00e5ff, 0, 900), v: new THREE.Vector3(), look: new THREE.Vector3(), lk: new THREE.Vector3(), t: new THREE.Vector3() };
+const SRM = {};
+for (const [k, op] of [['a', .3], ['b', .3], ['ba', .1], ['bb', .1]]) SRM[k] = new THREE.MeshBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+const SHOTS = [[35, 14, 125], [100, 5, 150], [200, 20, 125], [300, 38, 190], [150, 8, 110], [330, 12, 140]];   // [azimut°, hauteur°, distance]
+function buildShowroom() {
+  const g = SR.g; g.position.set(CX, 0, CY); g.visible = false; scene.add(g);
+  const [gc, gx] = cv2(256, 256); gx.fillStyle = '#0a0f26'; gx.fillRect(0, 0, 256, 256);
+  gx.strokeStyle = '#00e5ff'; gx.globalAlpha = .55; gx.lineWidth = 3; gx.strokeRect(0, 0, 256, 256);
+  gx.globalAlpha = .13; gx.strokeStyle = '#ff2d95'; gx.lineWidth = 1; for (let i = 1; i < 4; i++) { gx.beginPath(); gx.moveTo(i * 64, 0); gx.lineTo(i * 64, 256); gx.moveTo(0, i * 64); gx.lineTo(256, i * 64); gx.stroke(); }
+  const gt = wrapTex(new THREE.CanvasTexture(gc), 56, 56); gt.anisotropy = 8;
+  g.add(new THREE.Mesh(new THREE.CircleGeometry(1500, 48).rotateX(-Math.PI / 2), new THREE.MeshPhongMaterial({ map: gt, shininess: 90, specular: 0x334466 })));
+  SR.spots = [[0, 0]]; for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2 + .3; SR.spots.push([Math.cos(a) * 250, Math.sin(a) * 250]); }
+  const specs = [[3, 0, 7, 1], [0, 3, 5, 2], [5, 1, 4, 3], [4, 2, 7, 0], [2, 4, 1, 1]];   // [couleur, modèle, couleur des bandes, peinture]
+  SR.spots.forEach(([x, z], i) => {
+    const o = i % 2;
+    const pf = new THREE.Mesh(new THREE.CylinderGeometry(62, 66, 3, 36), new THREE.MeshPhongMaterial({ color: 0x0c1230, shininess: 120, specular: 0x6688ff })); pf.position.set(x, 1.5, z); g.add(pf);
+    const rg = new THREE.Mesh(new THREE.RingGeometry(57, 62, 48).rotateX(-Math.PI / 2), o ? NEO.B : NEO.A); rg.position.set(x, 3.3, z); g.add(rg);
+    const gl = new THREE.Mesh(new THREE.RingGeometry(62, 92, 48).rotateX(-Math.PI / 2), o ? SRM.b : SRM.a); gl.position.set(x, 3.2, z); g.add(gl);
+    const bm = new THREE.Mesh(new THREE.CylinderGeometry(4, 62, 520, 24, 1, true), o ? SRM.bb : SRM.ba); bm.position.set(x, 262, z); g.add(bm);
+    if (i) { const [c, s, d, p] = specs[i - 1], car = makeCar({ skin: { c, s, g: 0, k: 0, p, d }, name: '' }); car.position.set(x, 3, z); car.rotation.y = i * 1.3; g.add(car); SR.cars.push(car); }
+  });
+  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, m = new THREE.Mesh(new THREE.BoxGeometry(7, 520, 7), i % 2 ? NEO.B : NEO.A); m.position.set(Math.cos(a) * 760, 260, Math.sin(a) * 760); g.add(m); }
+  for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + .5, t = new THREE.Mesh(new THREE.TorusGeometry(300, 3.5, 8, 64), i % 2 ? NEO.B : NEO.A); t.position.set(Math.cos(a) * 640, 300, Math.sin(a) * 640); t.rotation.y = Math.PI / 2 - a; g.add(t); }
+  const [sc2, sx] = cv2(256, 256), gr = sx.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#ffd400'); gr.addColorStop(1, '#ff2d95');
+  sx.fillStyle = gr; sx.beginPath(); sx.arc(128, 128, 120, 0, 7); sx.fill(); sx.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 7; i++) sx.fillRect(0, 150 + i * 14, 256, 2 + i * 1.4);
+  const sun2 = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(sc2), fog: false, depthWrite: false })); sun2.scale.set(1100, 1100, 1); sun2.position.set(-700, 380, -1500); g.add(sun2);
+  SR.l1.position.set(CX - 280, 170, CY + 220); SR.l2.position.set(CX + 280, 170, CY - 220); SR.l1.visible = SR.l2.visible = false; scene.add(SR.l1, SR.l2);
+}
+function srMain() {   // ta voiture au centre de la salle (reconstruite à chaque changement de profil)
+  const ry = SR.main ? SR.main.rotation.y : 0; if (SR.main) { SR.g.remove(SR.main); disposeTree(SR.main); }
+  SR.main = makeCar({ skin, name: '' }); SR.main.position.set(0, 3, 0); SR.main.rotation.y = ry; SR.g.add(SR.main);
+}
+function srStyle() {   // ciel, brouillard et lumières de la salle (réappliqués si la scène est reconstruite pendant qu'on est dans les menus)
+  const c = new THREE.Color(0x070b1a); scene.background = c; scene.fog = new THREE.Fog(0x070b1a, 700, 2600);
+  amb.intensity = .5; sun.color.setHex(0x8fa0ff); sun.intensity = .45; sun.position.set(300, 500, 200); rain.visible = snow.visible = false; smoke.tint = [c.r, c.g, c.b];
+  skyMesh.visible = false; if (world) world.visible = false;
+}
+function srToggle(on) {
+  SR.on = on; SR.snap = true; SR.g.visible = on; SR.l1.visible = SR.l2.visible = on; SR.l1.intensity = SR.l2.intensity = on ? 1.25 : 0;
+  if (on) srStyle(); else { skyMesh.visible = true; if (world) world.visible = true; if (myCar3d) myCar3d.visible = true; for (const id in others) if (others[id].mesh) others[id].mesh.visible = true; }
+}
+function srUpdate(now, dt) {
+  if (myCar3d) myCar3d.visible = false; for (const id in others) if (others[id].mesh) others[id].mesh.visible = false;
+  SR.cars.forEach((c, i) => c.rotation.y += dt * (.3 + i * .05)); if (SR.main) SR.main.rotation.y += dt * .35;
+  for (let i = 0; i < 2; i++) {
+    const a = Math.random() * 6.283, sp = SR.spots[Math.random() * SR.spots.length | 0], rr = 58 + Math.random() * 6, cy = Math.random() < .5;
+    fire.emit(CX + sp[0] + Math.cos(a) * rr, 4, CY + sp[1] + Math.sin(a) * rr, (Math.random() - .5) * 10, 90 + Math.random() * 90, (Math.random() - .5) * 10, 1.1 + Math.random() * .8, cy ? 0 : 1, cy ? .9 : .17, cy ? 1 : .58);
+  }
+}
+function srCam(now, dt, shop) {   // caméra qui glisse d'un angle à l'autre : ta voiture, les voitures autour, puis plan large
+  const t = now / 1000, idx = Math.floor(t / 5), wide = !shop && idx % 4 === 3, sh = SHOTS[idx % SHOTS.length];
+  const tc = shop || idx % 2 === 0 ? SR.main : SR.cars[(idx >> 1) % SR.cars.length], az = sh[0] * Math.PI / 180 + t * .06;
+  if (wide) SR.t.set(CX, 0, CY); else tc.getWorldPosition(SR.t);
+  const el = wide ? .35 : sh[1] * Math.PI / 180, d = wide ? 620 : sh[2] * (shop ? .7 : 1);
+  SR.v.set(SR.t.x + Math.cos(el) * Math.cos(az) * d, SR.t.y + Math.sin(el) * d + (wide ? 60 : 16), SR.t.z + Math.cos(el) * Math.sin(az) * d);
+  SR.look.set(SR.t.x, SR.t.y + (wide ? 70 : 9), SR.t.z);
+  if (SR.snap) { cam.position.copy(SR.v); SR.lk.copy(SR.look); SR.snap = false; }
+  const k = 1 - Math.exp(-dt * 1.8); cam.position.lerp(SR.v, k); SR.lk.lerp(SR.look, Math.min(1, k * 1.3)); cam.lookAt(SR.lk);
+}
+buildShowroom();
 const pose = (m, x, y, a) => { m.position.set(x, 0, y); m.rotation.y = -a; };
-function setPreview() { if (testMode) return; dropCar(prev3d); prev3d = makeCar({ skin, name: '' }); prev3d.position.set(CX, 0, CY); }
+function setPreview() { if (testMode) return; srMain(); }
 buildMap(0); setPreview();
 
 // miniatures des maps
-const msc = m => Math.min(88 / (m.A * (1 + m.w)), 50 / (m.B * (1 + m.w)));
+const msc = m => Math.min(88 / (m.A * shMax(m)), 50 / (m.B * shMax(m)));
 function thumb(m) {   // style néon Turbo City Rush : fond bleu nuit, route cyan lumineuse, intérieur rose
   const c = document.createElement('canvas'); c.width = 200; c.height = 120; const g = c.getContext('2d');
   const tc = new THREE.Color(m.liquid || m.ground), tint = `rgba(${tc.r * 255 | 0},${tc.g * 255 | 0},${tc.b * 255 | 0},.3)`;
   g.fillStyle = '#070b1a'; g.fillRect(0, 0, 200, 120); g.fillStyle = tint; g.fillRect(0, 0, 200, 120);
   const s = msc(m);
-  const path = r => { g.beginPath(); for (let k = 0; k <= 160; k++) { const t = k / 160 * 6.2832, q = 1 + m.w * Math.cos(m.k * t), x = 100 + m.A * r * q * Math.cos(t) * s, y = 60 + m.B * r * q * Math.sin(t) * s; k ? g.lineTo(x, y) : g.moveTo(x, y); } g.closePath(); };
+  const path = r => { g.beginPath(); for (let k = 0; k <= 160; k++) { const t = k / 160 * 6.2832, q = shp(m, t), x = 100 + m.A * r * q * Math.cos(t) * s, y = 60 + m.B * r * q * Math.sin(t) * s; k ? g.lineTo(x, y) : g.moveTo(x, y); } g.closePath(); };
   if (m.liquid) { path(1.12); g.fillStyle = '#ffffff12'; g.fill(); }
   path(1); g.fillStyle = '#1a2250'; g.fill(); g.lineWidth = 2; g.shadowColor = '#00e5ff'; g.shadowBlur = 8; g.strokeStyle = '#00e5ff'; g.stroke();
   path(m.IN); g.fillStyle = '#070b1a'; g.fill(); g.fillStyle = tint; g.fill(); g.shadowColor = '#ff2d95'; g.strokeStyle = '#ff2d95'; g.stroke(); g.shadowBlur = 0;
-  const a = 100 + m.A * m.IN * (1 + m.w) * s, b = 100 + m.A * (1 + m.w) * s; g.fillStyle = '#ffd400'; g.fillRect(a, 58, b - a, 4);
+  const a = 100 + m.A * m.IN * shp(m, 0) * s, b = 100 + m.A * shp(m, 0) * s; g.fillStyle = '#ffd400'; g.fillRect(a, 58, b - a, 4);
   return c;
 }
 const THUMBC = MAPS.map(thumb), THUMBS = THUMBC.map(c => c.toDataURL());
@@ -895,7 +1000,7 @@ function hud() {
 
 // ---------- MODE TEST (compte Wanby) : bac à sable local, sans serveur ----------
 const TRACKS = [
-  { k: 'map', i: 0, n: 'Circuit classique' }, { k: 'map', i: 1, n: 'Désert' }, { k: 'map', i: 2, n: 'Nuit néon' }, { k: 'map', i: 3, n: 'Alpes' }, { k: 'map', i: 4, n: 'Lac' }, { k: 'map', i: 5, n: 'Lave' },
+  { k: 'map', i: 0, n: 'Circuit classique' }, { k: 'map', i: 1, n: 'Désert' }, { k: 'map', i: 2, n: 'Nuit néon' }, { k: 'map', i: 3, n: 'Alpes' }, { k: 'map', i: 4, n: 'Lac' }, { k: 'map', i: 5, n: 'Lave' }, { k: 'map', i: 6, n: 'Palmiers' }, { k: 'map', i: 7, n: 'Canyon écarlate' }, { k: 'map', i: 8, n: 'Néon Downtown' },
   { k: 'path', id: 'line', n: 'Ligne droite 2,5 km' }, { k: 'path', id: 'slalom', n: 'Slalom serré' }];
 function genPath(id) {
   const pts = [], marks = [], ds = 20; let x = CX, z = CY, h = 0, sd = 0;
@@ -916,7 +1021,7 @@ function genPath(id) {
 function buildPathMap(id, wx) {
   PATH = genPath(id); const pts = PATH.pts, n = pts.length, half = PATH.half;
   curMap = -1; LAPS = 1e9;
-  M = { kind: 'path', n: PATH.n, A: 1, B: 1, IN: 0, w: 0, k: 1, spd: 1.5, sky: 0x9fd3f0, fog: 6000, amb: .8, ground: 0x4f8a4a, road: 0x3f4349, theme: 'forest' };
+  M = { kind: 'path', n: PATH.n, A: 1, B: 1, IN: 0, w: 0, k: 1, spd: BASE_SPD, sky: 0x9fd3f0, fog: 6000, amb: .8, ground: 0x4f8a4a, road: 0x3f4349, theme: 'forest' };
   sceneBase(wx); picks = [];
   RB = { pos: [], col: [], idx: [] };
   const strip = (l0, l1, y, color, i0, i1) => {
@@ -1038,6 +1143,7 @@ let last = performance.now(), sendT = 0;
 function loop(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
   const inRace = room?.state === 'race', spec = !!me?.spec;
+  const srWant = !inRace && !testMode; if (srWant !== SR.on) srToggle(srWant); if (SR.on) srUpdate(now, dt);
   document.body.classList.toggle('inrace', !!(inRace && !spec));
   if (me && room) {
     if (!spec) { if (inRace) step(dt); else car.v = car.vx = car.vy = 0; pose(myCar3d, car.x, car.y, car.a); botStep(dt); }
@@ -1061,6 +1167,8 @@ function loop(now) {
       $('lines').style.opacity = Math.max(0, (sr - .75) * 2.2 + (nitOn && racing ? .35 : 0));
       if (nitOn && racing) { cam.position.x += (Math.random() - .5) * 1.6; cam.position.y += (Math.random() - .5) * 1.2; }
     }
+  } else if (SR.on) {
+    srCam(now, dt, $('msg').classList.contains('skin'));
   } else {
     const o = now / 4000, tx = me && room && !spec ? car.x : CX, tz = me && room && !spec ? car.y : CY, shop = $('msg').classList.contains('skin'), R = shop ? 75 : 95;
     cam.position.set(tx + Math.cos(o) * R, shop ? 38 : 45, tz + Math.sin(o) * R); cam.lookAt(tx, 8, tz);
@@ -1126,6 +1234,11 @@ addEventListener('appinstalled', () => { $('install').style.display = 'none'; $(
 if (/iphone|ipad|ipod/i.test(navigator.userAgent) && !navigator.standalone) $('iosTip').style.display = '';
 // ---------- nouveautés ----------
 const NEWS = [
+  { v: 'V2.01.17', t: 'Nouvelles maps et salle néon', items: [
+    '<b>3 nouvelles maps</b> dans l’esprit de Turbo City Rush mais avec leurs propres tracés (plusieurs courbes différentes) : <b>Baie des Palmiers</b> (mer turquoise, îles de sable, palmiers), <b>Canyon écarlate</b> (falaises rouges, volcan, lave) et <b>Néon Downtown</b> (gratte-ciel néon). Elles sont aussi dans le Mode Test.',
+    '<b>Fond des menus</b> : une salle d’exposition néon où tes voitures tournent sous différents angles, avec anneaux, tubes lumineux, grille et étincelles. La <b>boutique de voitures</b> a le même décor, centré sur ta voiture.',
+    '<b>Vitesse identique</b> sur toutes les maps (les Alpes ne sont plus deux fois plus rapides).',
+  ] },
   { v: 'V2.01.16', t: 'Look Turbo City Rush', items: [
     '<b>Style néon</b> inspiré de Turbo City Rush : menus bleu nuit avec lueurs cyan et rose, police Orbitron, titres en dégradé, boutons lumineux, compteur de vitesse et HUD avec halo.',
     '<b>Voitures redessinées</b> : carrosserie brillante, aileron, phares et feux qui brillent, jantes et halo lumineux sous la caisse. Tes couleurs, peintures et modèles sont conservés ; GOD:ME est en rouge et or.',

@@ -1,8 +1,8 @@
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os');
 const { WebSocketServer } = require('ws');
 const PORT = process.env.PORT || 3000;
-const VERSION = 'V2.01.15', CUT_MS = 45000, MIN_MS = 5000, WEATHERS = ['clear', 'rain', 'fog', 'snow'];
-const MAPS_N = 6, NO_SNOW = [1, 5];   // 6 maps ; pas de neige dans le désert (1) ni sur le volcan (5)   // CUT_MS : délai laissé aux autres après la 1re arrivée
+const VERSION = 'V2.01.17', CUT_MS = 45000, MIN_MS = 5000, WEATHERS = ['clear', 'rain', 'fog', 'snow'];
+const MAPS_N = 9, NO_SNOW = [1, 5, 6, 7];   // 9 maps ; pas de neige dans le désert (1), la lave (5), les palmiers (6) ni le canyon (7)   // CUT_MS : délai laissé aux autres après la 1re arrivée
 
 // fichiers servis (liste fermée) : la page + ceux qui permettent d'installer le jeu comme une appli
 const FILES = {
