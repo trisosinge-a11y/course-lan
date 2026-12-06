@@ -4,6 +4,16 @@ const PORT = process.env.PORT || 3000;
 const VERSION = 'V2.01.19', CUT_MS = 45000, MIN_MS = 5000, WEATHERS = ['clear', 'rain', 'fog', 'snow'];
 const MAPS_N = 9, NO_SNOW = [1, 5, 6, 7];   // 9 maps ; pas de neige dans le désert (1), la lave (5), les palmiers (6) ni le canyon (7)   // CUT_MS : délai laissé aux autres après la 1re arrivée
 
+// voiture personnalisée : mêmes champs et mêmes limites que cleanCu() dans index.html (uniquement des nombres dans les bonnes plages)
+const CU_MAX = { L: 10, W: 10, H: 10, w: 10, cb: 3, sp: 3, sc: 2, rs: 2, fn: 3, hs: 2, ts: 1, us: 3, nn: 1, pt: 5, gl: 2 }, CU_COL = ['c', 'a', 'hl', 'tl', 'ug', 'ne', 'rc'];
+function cleanCu(o) {
+  if (!o || typeof o !== 'object') return null;
+  const r = {};
+  for (const k in CU_MAX) r[k] = Math.min(CU_MAX[k], Math.max(0, Math.round(+o[k]) || 0));
+  for (const k of CU_COL) r[k] = (+o[k] | 0) & 0xffffff;
+  return r;
+}
+
 // fichiers servis (liste fermée) : la page + ceux qui permettent d'installer le jeu comme une appli
 const FILES = {
   '/manifest.webmanifest': ['application/manifest+json', 'no-cache'],
@@ -106,7 +116,8 @@ wss.on('connection', ws => {
       if (!solo && r.state !== 'lobby') { if (!m.spec) return send(ws, { t: 'busy' }); spec = true; }
       if (!spec && r.players.size >= 8) return send(ws, { t: 'full' });
       const sk = m.skin || {}, nm = String(m.name || '').trim().slice(0, 12) || 'Pilote';
-      const p = { id: nextId++, name: nm, skin: { c: Math.abs(sk.c | 0) % 8, s: Math.abs(sk.s | 0) % 5, g: sk.g && nm.toLowerCase() === 'wanby' ? 1 : 0, f: sk.f && nm.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase() === 'israel' ? 1 : 0, b: sk.b && ['boublik', 'bublik', 'boublic', 'бублик'].includes(nm.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase()) ? 1 : 0, k: (sk.k | 0) & 0xffffff, p: Math.abs(sk.p | 0) % 4, d: Math.abs(sk.d | 0) % 8 },
+      const cu = cleanCu(sk.cu);
+      const p = { id: nextId++, name: nm, skin: { c: Math.abs(sk.c | 0) % 8, s: Math.abs(sk.s | 0) % 5, g: sk.g && nm.toLowerCase() === 'wanby' ? 1 : 0, f: sk.f && nm.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase() === 'israel' ? 1 : 0, b: sk.b && ['boublik', 'bublik', 'boublic', 'бублик'].includes(nm.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase()) ? 1 : 0, k: (sk.k | 0) & 0xffffff, p: Math.abs(sk.p | 0) % 4, d: Math.abs(sk.d | 0) % 8, u: cu && sk.u ? 1 : 0, cu },
         slot: spec ? 0 : slotFor(r), prog: 0, ready: false, vote: -1, again: false, chg: null, done: false, stop: false, spec };
       (spec ? r.specs : r.players).set(ws, p); ws.room = r; ws.p = p;
       send(ws, { t: 'welcome', me: p, v: VERSION }); push(r); return;

@@ -478,8 +478,7 @@ const skyMesh = new THREE.Mesh(new THREE.SphereGeometry(6000, 24, 14), new THREE
 skyMesh.frustumCulled = false; skyMesh.renderOrder = -10; scene.add(skyMesh);
 let blimp = null, neon = null;
 
-function sceneBase(wx) {
-  wxKey = WX[wx] ? wx : 'clear'; W = WX[wxKey]; blimp = null; if (world) { scene.remove(world); disposeTree(world); } world = new THREE.Group(); scene.add(world); neon = { fl: [] }; world.visible = !SR.on;
+function applyWxStyle() {   // ciel, brouillard, lumières et particules de la météo courante (M + wxKey) ; réappliqué quand on quitte la salle des menus
   const T = TH[M.theme] || TH.forest, dark = M.theme === 'night' || M.theme === 'lava' || M.theme === 'neon', g = GRAY[wxKey];
   const tint = c => g ? mixHex(c, dark ? 0x141a24 : g[0], dark ? g[1] * .55 : g[1]) : new THREE.Color(c);
   const top = tint(T.top), mid = tint(T.mid), bot = tint(T.bot);
@@ -490,7 +489,12 @@ function sceneBase(wx) {
   amb.intensity = ai; sun.color.setHex(g ? 0xdfe6ee : T.sun); sun.intensity = g ? .45 : dark ? .5 : .85; sun.position.set(T.sd[0] * 600, T.sd[1] * 600 + 100, T.sd[2] * 600);
   const lava = M.theme === 'lava';
   rain.visible = wxKey === 'rain'; snow.visible = wxKey === 'snow' || lava;
-  snow.userData.up = lava; snow.material.color.setHex(lava ? 0xff8a2a : 0xffffff); snow.material.blending = lava ? THREE.AdditiveBlending : THREE.NormalBlending; snow.material.needsUpdate = true;
+  snow.userData.up = lava && wxKey !== 'snow'; const ember = lava && wxKey !== 'snow'; snow.material.color.setHex(ember ? 0xff8a2a : 0xffffff); snow.material.blending = ember ? THREE.AdditiveBlending : THREE.NormalBlending; snow.material.needsUpdate = true;
+}
+function sceneBase(wx) {
+  wxKey = WX[wx] ? wx : 'clear'; W = WX[wxKey]; blimp = null; if (world) { scene.remove(world); disposeTree(world); } world = new THREE.Group(); scene.add(world); neon = { fl: [] }; world.visible = !SR.on;
+  const T = TH[M.theme] || TH.forest, dark = M.theme === 'night' || M.theme === 'lava' || M.theme === 'neon', g = GRAY[wxKey];
+  applyWxStyle();
   const isle = !!T.liquid;
   const gm = isle ? new THREE.MeshBasicMaterial({ map: liquidTex(T), color: g ? 0xaab4be : 0xffffff }) : mat(wxKey === 'snow' ? (dark ? 0x9aa6b5 : 0xeef3f7) : M.ground);
   const gr = new THREE.Mesh(new THREE.PlaneGeometry(30000, 30000), gm); gr.rotation.x = -Math.PI / 2; gr.position.set(CX, isle ? -6 : 0, CY); world.add(gr); groundMesh = gr;
@@ -930,7 +934,7 @@ function srStyle() {   // ciel, brouillard et lumières de la salle (réappliqu�
 }
 function srToggle(on) {
   SR.on = on; SR.snap = true; SR.g.visible = on; SR.l1.visible = SR.l2.visible = on; SR.l1.intensity = SR.l2.intensity = on ? 1.25 : 0;
-  if (on) srStyle(); else { skyMesh.visible = true; if (world) world.visible = true; if (myCar3d) myCar3d.visible = true; for (const id in others) if (others[id].mesh) others[id].mesh.visible = true; }
+  if (on) srStyle(); else { skyMesh.visible = true; if (world) world.visible = true; applyWxStyle(); if (myCar3d) myCar3d.visible = true; for (const id in others) if (others[id].mesh) others[id].mesh.visible = true; }
 }
 function srUpdate(now, dt) {
   if (labDirty) { labDirty = false; setPreview(); labShowStat(); labSave(); }
@@ -1065,12 +1069,12 @@ function toMenu(err) {
 // ---------- réseau ----------
 const onMsg = e => {
   const m = JSON.parse(e.data);
-  if (m.t === 'welcome') { me = m.me; $('ver').textContent = 'Course 3D · ' + VER + ' · créé par Wanby' + (m.v === VER ? '' : m.v ? ' · serveur ' + m.v + ' ≠ client ' + VER : ' · serveur pas à jour (renvoie server.js)'); dropCar(prev3d), prev3d = null; if (!me.spec) { myCar3d = addShield(makeCar(me)); buildMap(0); place(); } }
-  else if (m.t === 'promoted') { me = m.me; specId = null; myCar3d = addShield(makeCar(me)); place(); }
+  if (m.t === 'welcome') { me = m.me; if (me && me.skin) me.skin = { ...me.skin, ...skin }; $('ver').textContent = 'Course 3D · ' + VER + ' · créé par Wanby' + (m.v === VER ? '' : m.v ? ' · serveur ' + m.v + ' ≠ client ' + VER : ' · serveur pas à jour (renvoie server.js)'); dropCar(prev3d), prev3d = null; if (!me.spec) { myCar3d = addShield(makeCar(me)); buildMap(0); place(); } }
+  else if (m.t === 'promoted') { me = m.me; if (me && me.skin) me.skin = { ...me.skin, ...skin }; specId = null; myCar3d = addShield(makeCar(me)); place(); }
   else if (m.t === 'room') onRoom(m);
   else if (m.t === 's') { const o = others[m.id] ||= { x: m.x, y: m.y, a: m.a }; Object.assign(o, { tx: m.x, ty: m.y, ta: m.a, p: m.p }); }
   else if (m.t === 'reset') {
-    buildMap(m.map, m.wx); if (!me.spec) place(); racing = false; done = false; cutAt = 0; toast(W.n + ' — ' + W.d, 3000);
+    buildMap(m.map, m.wx); if (!me.spec) { me.skin = { ...me.skin, ...skin }; dropCar(myCar3d); myCar3d = addShield(makeCar(me)); place(); } racing = false; done = false; cutAt = 0; toast(W.n + ' — ' + W.d, 3000);
     for (const id in others) dropCar(others[id].mesh); others = {};
     if (room?.solo) others.bot = { info: { skin: { c: 1, s: 1, g: 0 }, name: 'Bot' }, p: -gap() * .6, fin: 0 };
   }
