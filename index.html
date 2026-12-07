@@ -174,6 +174,7 @@
   #lab-body input[type=range] { flex:1; max-width:190px; accent-color:#00e5ff; touch-action:pan-y; }
   #lab-body .row { justify-content:flex-start; gap:6px; margin:3px 0 6px; } #lab-body button, #lab-slots button { padding:6px 10px; font-size:12px; }
   #lab-stat { width:100%; }
+  #msg.skin { cursor:grab; } #msg.skin.drag { cursor:grabbing; } #msg.skin .box { cursor:auto; }
   #msg.lab { overflow:hidden; touch-action:none; cursor:grab; } #msg.lab.drag { cursor:grabbing; } #msg.lab .box { cursor:auto; }
   #msg.lab #p-lab { max-height:calc(100vh - 24px); max-height:calc(100dvh - 24px); overflow-y:auto; touch-action:pan-y; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }
   @media (max-aspect-ratio: 1/1) { #msg.lab #p-lab { max-height:58vh; max-height:58dvh; } }
@@ -199,7 +200,7 @@
 
   <div id="msg">
     <div class="box on" id="p-name"><h1 class="logo">COURSE<span>3D</span></h1><div class="checker"></div><input id="name" maxlength="12" placeholder="Ton prénom" autocomplete="off"><button id="b-name">Suivant</button></div>
-    <div class="box" id="p-skin"><h2>Ton profil &amp; ta voiture</h2><input id="name2" maxlength="12" placeholder="Ton prénom" autocomplete="off">
+    <div class="box" id="p-skin"><h2>Ton profil &amp; ta voiture</h2><small class="l">Glisse sur l’écran pour tourner autour de la voiture · molette = zoom · double-clic = recentrer</small><input id="name2" maxlength="12" placeholder="Ton prénom" autocomplete="off">
       <div class="row" id="sw"></div><div class="row"><small class="l">Couleur perso</small><input type="color" id="kc" value="#e63946"></div><div class="row" id="st"></div><div id="vstat"></div><small class="l">Peinture</small><div class="row" id="pt"></div><small class="l">Couleur des bandes</small><div class="row" id="sw2"></div>
       <button class="alt" id="lab-open">Atelier : crée ta voiture</button><button class="alt" id="cust" style="display:none"></button>
       <button class="god" id="god" style="display:none"></button><button class="isr" id="isr" style="display:none"></button><button class="bub" id="bub" style="display:none"></button><button id="b-skin">Valider</button></div>
@@ -671,24 +672,8 @@ const CSC = 10;   // 1 unité du modèle = 10 unités du jeu
 const CARM = [{ W: 1, H: .95, L: 1, sp: 1, ws: 1 }, { W: .95, H: 1.15, L: .88, sp: 0, ws: 1.45 }, { W: 1.12, H: 1.1, L: 1.05, sp: 0, ws: 1.1 }, { W: 1, H: 1.08, L: .95, sp: 1, ws: 1.35 }, { W: .98, H: .88, L: 1.08, sp: 0, ws: 1 }];
 const CBG = new THREE.BoxGeometry(1, 1, 1), CWG = new THREE.CylinderGeometry(.4, .4, .32, 14).rotateZ(Math.PI / 2), CRG = new THREE.CylinderGeometry(.26, .26, .34, 8).rotateZ(Math.PI / 2);
 const cDark = new THREE.MeshPhongMaterial({ color: 0x0c0f18, shininess: 120, specular: 0xaaaaaa }), cTire = new THREE.MeshLambertMaterial({ color: 0x111111 }), cLight = new THREE.MeshBasicMaterial({ color: 0xfff6c8 }), cTail = new THREE.MeshBasicMaterial({ color: 0xff1030 });
-// crampons autour du pneu (une seule géométrie fusionnée partagée) : vus de derrière, c'est eux qui montrent que la roue tourne
-const cTread = new THREE.MeshLambertMaterial({ color: 0x555a6a });
-const TREAD = (() => {
-  const pos = [], nor = [], idx = [], N = 12;
-  for (let i = 0; i < N; i++) {
-    const th = i / N * Math.PI * 2, bx = new THREE.BoxGeometry(.34, .08, .1);
-    bx.applyMatrix4(new THREE.Matrix4().makeRotationX(th).setPosition(0, .4 * Math.cos(th), .4 * Math.sin(th)));
-    const o = pos.length / 3, p = bx.attributes.position, n = bx.attributes.normal;
-    for (let k = 0; k < p.count; k++) { pos.push(p.getX(k), p.getY(k), p.getZ(k)); nor.push(n.getX(k), n.getY(k), n.getZ(k)); }
-    for (const j of bx.index.array) idx.push(o + j);
-    bx.dispose();
-  }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx);
-  g.userData.keep = true; return g;
-})();
-cTread.userData.keep = true;
-function wheelMark(w, sc, cross) {   // rayon (unités modèle) pour que la roue roule sans glisser ; crampons sur le pneu + croix sombre sur la jante pour voir la rotation
-  w.userData.wr = .4 * sc; w.add(new THREE.Mesh(TREAD, cTread));
+function wheelMark(w, sc, cross) {   // rayon (unités modèle) pour que la roue roule sans glisser ; croix sombre sur la jante pour voir la rotation
+  w.userData.wr = .4 * sc;
   if (cross) for (const [y, z] of [[.5, .07], [.07, .5]]) { const sp = new THREE.Mesh(CBG, cDark); sp.scale.set(.36, y, z); w.add(sp); }
   return w;
 }
@@ -960,32 +945,35 @@ function srToggle(on) {
 function srUpdate(now, dt) {
   if (labDirty) { labDirty = false; setPreview(); labShowStat(); labSave(); }
   if (myCar3d) myCar3d.visible = false; for (const id in others) if (others[id].mesh) others[id].mesh.visible = false;
-  SR.cars.forEach((c, i) => c.rotation.y += dt * (.3 + i * .05)); if (SR.main && !$('msg').classList.contains('lab')) SR.main.rotation.y += dt * .35;   // dans l'atelier la voiture reste fixe
+  SR.cars.forEach((c, i) => c.rotation.y += dt * (.3 + i * .05)); if (SR.main && !$('msg').classList.contains('skin')) SR.main.rotation.y += dt * .35;   // dans le menu de voiture et l'atelier la voiture reste fixe
   for (let i = 0; i < 2; i++) {
     const a = Math.random() * 6.283, sp = SR.spots[Math.random() * SR.spots.length | 0], rr = 58 + Math.random() * 6, cy = Math.random() < .5;
     fire.emit(CX + sp[0] + Math.cos(a) * rr, 4, CY + sp[1] + Math.sin(a) * rr, (Math.random() - .5) * 10, 90 + Math.random() * 90, (Math.random() - .5) * 10, 1.1 + Math.random() * .8, cy ? 0 : 1, cy ? .9 : .17, cy ? 1 : .58);
   }
 }
 const ORB = { az: .55, el: .22, d: 125, ptr: new Map(), pinch: 0 };   // caméra libre de l'atelier
-const orbReset = () => { ORB.az = .55; ORB.el = .22; ORB.d = 125; };
+const orbReset = () => { ORB.az = .55; ORB.el = .22; ORB.d = 125; ORB.t = 0; };
 function orbView(v) { const o = { face: [.45, .15], cote: [Math.PI / 2, .1], arriere: [Math.PI + .45, .15], dessus: [.6, 1.4] }[v]; if (o) { ORB.az = o[0]; ORB.el = o[1]; } }
 function orbInit() {   // glisser (souris ou doigt) = tourner ; molette ou pincement = zoomer ; double-clic = recentrer. Seulement sur la zone vide de l'écran, pas sur le panneau
-  const m = $('msg'), on = e => SR.on && m.classList.contains('lab') && e.target === m;
-  m.addEventListener('pointerdown', e => { if (!on(e)) return; ORB.ptr.set(e.pointerId, [e.clientX, e.clientY]); ORB.pinch = 0; m.classList.add('drag'); try { m.setPointerCapture(e.pointerId); } catch (x) {} });
+  const m = $('msg'), on = e => SR.on && m.classList.contains('skin') && e.target === m;
+  m.addEventListener('pointerdown', e => { if (!on(e)) return; ORB.t = performance.now(); ORB.ptr.set(e.pointerId, [e.clientX, e.clientY]); ORB.pinch = 0; m.classList.add('drag'); try { m.setPointerCapture(e.pointerId); } catch (x) {} });
   m.addEventListener('pointermove', e => {
-    const p = ORB.ptr.get(e.pointerId); if (!p) return;
+    const p = ORB.ptr.get(e.pointerId); if (!p) return; ORB.t = performance.now();
     if (ORB.ptr.size === 1) { ORB.az -= (e.clientX - p[0]) * .008; ORB.el = Math.max(.03, Math.min(1.45, ORB.el + (e.clientY - p[1]) * .006)); }
     ORB.ptr.set(e.pointerId, [e.clientX, e.clientY]);
     if (ORB.ptr.size === 2) { const [a, b] = [...ORB.ptr.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (ORB.pinch && d > 0) ORB.d = Math.max(55, Math.min(380, ORB.d * ORB.pinch / d)); ORB.pinch = d; }
   });
   const end = e => { ORB.ptr.delete(e.pointerId); ORB.pinch = 0; if (!ORB.ptr.size) m.classList.remove('drag'); };
   m.addEventListener('pointerup', end); m.addEventListener('pointercancel', end);
-  m.addEventListener('wheel', e => { if (!on(e)) return; e.preventDefault(); ORB.d = Math.max(55, Math.min(380, ORB.d * (1 + e.deltaY * .0012))); }, { passive: false });
+  m.addEventListener('wheel', e => { if (!on(e)) return; e.preventDefault(); ORB.t = performance.now(); ORB.d = Math.max(55, Math.min(380, ORB.d * (1 + e.deltaY * .0012))); }, { passive: false });
   m.addEventListener('dblclick', e => { if (on(e)) orbReset(); });
   tapDel($('lab-views'), e => orbView(e.target.dataset.i));
 }
 function srCam(now, dt, shop, lab) {
-  if (lab && SR.main) {   // atelier : aucune animation, la caméra obéit uniquement au joueur
+  if (shop && !SR.wasShop && SR.main) { orbReset(); SR.main.rotation.y = 0; }   // on arrive dans le menu de voiture : vue de départ
+  SR.wasShop = shop;
+  if (shop && !lab && !ORB.ptr.size && performance.now() - (ORB.t || 0) > 4000) ORB.az += dt * .3;   // menu de voiture : tourne doucement seul, s'arrête dès que tu touches
+  if ((lab || shop) && SR.main) {   // atelier et menu de voiture : la caméra obéit au joueur (glisser = tourner, molette = zoom, double-clic = recentrer)
     SR.main.getWorldPosition(SR.t); const e = ORB.el, a = ORB.az, d = ORB.d;
     SR.v.set(SR.t.x + Math.cos(e) * Math.cos(a) * d, SR.t.y + 12 + Math.sin(e) * d, SR.t.z + Math.cos(e) * Math.sin(a) * d); SR.look.set(SR.t.x, SR.t.y + 10, SR.t.z);
     if (SR.snap) { cam.position.copy(SR.v); SR.lk.copy(SR.look); SR.snap = false; }
